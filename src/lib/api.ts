@@ -1,0 +1,220 @@
+export const API_BASE_URL =
+  import.meta.env.PUBLIC_API_URL || "http://localhost:3000";
+
+const TOKEN_KEY = "browser_tester_token";
+const USER_KEY = "browser_tester_user";
+
+export interface AuthResponse {
+  token: string;
+  user_id: string;
+  email: string;
+  name: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  base_url: string;
+  env_vars: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function getStoredUser(): Omit<AuthResponse, "token"> | null {
+  const raw = localStorage.getItem(USER_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuth(auth: AuthResponse): void {
+  localStorage.setItem(TOKEN_KEY, auth.token);
+  localStorage.setItem(
+    USER_KEY,
+    JSON.stringify({
+      user_id: auth.user_id,
+      email: auth.email,
+      name: auth.name,
+    }),
+  );
+}
+
+export function clearAuth(): void {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const token = getToken();
+  const headers = new Headers(options.headers || {});
+  if (!headers.has("Content-Type") && options.body) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    let message = `HTTP ${res.status}`;
+    try {
+      const json = JSON.parse(text);
+      message = json.error || json.message || message;
+    } catch {
+      if (text) message = text;
+    }
+    throw new Error(message);
+  }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  return res.json() as Promise<T>;
+}
+
+export function healthCheck(): Promise<{ status: string; service: string }> {
+  return request("/health");
+}
+
+export async function register(
+  name: string,
+  email: string,
+  password: string,
+): Promise<AuthResponse> {
+  const data = await request<AuthResponse>("/api/v1/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ name, email, password }),
+  });
+  setAuth(data);
+  return data;
+}
+
+export async function login(
+  email: string,
+  password: string,
+): Promise<AuthResponse> {
+  const data = await request<AuthResponse>("/api/v1/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  setAuth(data);
+  return data;
+}
+
+export function listProjects(): Promise<Project[]> {
+  return request("/api/v1/projects");
+}
+
+export function createProject(payload: {
+  name: string;
+  base_url: string;
+  env_vars?: Record<string, unknown>;
+}): Promise<Project> {
+  return request("/api/v1/projects", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateProject(
+  id: string,
+  payload: {
+    name?: string;
+    base_url?: string;
+    env_vars?: Record<string, unknown>;
+  },
+): Promise<Project> {
+  return request(`/api/v1/projects/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteProject(id: string): Promise<void> {
+  return request(`/api/v1/projects/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function listScenarios(): Promise<unknown[]> {
+  return request("/api/v1/scenarios");
+}
+
+export function createScenario(payload: {
+  project_id: string;
+  name: string;
+  steps: unknown[];
+}): Promise<unknown> {
+  return request("/api/v1/scenarios", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateScenario(
+  id: string,
+  payload: {
+    project_id?: string;
+    name?: string;
+    steps?: unknown[];
+  },
+): Promise<unknown> {
+  return request(`/api/v1/scenarios/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteScenario(id: string): Promise<void> {
+  return request(`/api/v1/scenarios/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function triggerRun(payload: {
+  scenario_id: string;
+}): Promise<{ run_id?: string; id?: string; status?: string }> {
+  return request("/api/v1/runs", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getRunStatus(runId: string): Promise<unknown> {
+  return request(`/api/v1/runs/${runId}/status`);
+}
+
+export function listReports(): Promise<unknown[]> {
+  return request("/api/v1/reports");
+}
+
+export async function fetchReportMarkdown(runId: string): Promise<string> {
+  const token = getToken();
+  const headers = new Headers();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  const res = await fetch(`${API_BASE_URL}/api/v1/reports/${runId}/markdown`, {
+    headers,
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.text();
+}

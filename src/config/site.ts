@@ -24,8 +24,8 @@ export type SocialLink = {
 
 
 const year = new Date().getFullYear();
-const name = "Vaxnori AI";
-const legalName = "Vaxnori AI Inc.";
+const name = "Browser Tester";
+const legalName = "Browser Tester";
 
 export const siteConfig = {
   name,
@@ -33,7 +33,7 @@ export const siteConfig = {
   /** Public URL – set `site` in astro.config.mjs (or the SITE_URL env var). */
   url: (import.meta.env.SITE ?? "https://example.com").replace(/\/$/, ""),
   description:
-    "Vaxnori AI takes care of everything from your brand identity and domain to business paperwork and website launch, built into every important step.",
+    "Automated browser testing, scenario runner, and reporting powered by Rust, Axum, and Playwright/WebDriver.",
   email: "hello@example.com",
   locale: "en_US",
 
@@ -45,7 +45,7 @@ export const siteConfig = {
   brand: { mark: "/brand/mark.svg", markAlt: "/brand/mark-alt.svg" },
 
   /** Main call to action, used in the navbar and mobile menu. */
-  cta: { label: "Get Started", href: "/pricing" },
+  cta: { label: "Open App", href: "/app" },
 
   nav: {
     /** Desktop navbar links. */
@@ -53,8 +53,8 @@ export const siteConfig = {
       { label: "Home", href: "/" },
       { label: "About", href: "/about" },
       { label: "How it works", href: "/how-it-works" },
-      { label: "Pricing", href: "/pricing" },
-      { label: "Blog", href: "/blog" },
+      // { label: "Pricing", href: "/pricing" },
+      // { label: "Blog", href: "/blog" },
       { label: "Contact Us", href: "/contact" },
     ],
     /** Mobile menu links (as in the Figma mobile menu). */

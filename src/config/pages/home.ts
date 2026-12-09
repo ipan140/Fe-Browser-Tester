@@ -19,61 +19,61 @@ export const homePage = {
   hero: {
     /** Background of the product preview (exported from Figma at 2x). */
     background: "/images/home/hero-background.webp",
-    title: "From idea to launch,",
-    accent: "handled for you",
+    title: "Automated browser testing,",
+    accent: "built for speed",
     description:
-      "It takes care of everything from your brand identity and domain to business paperwork and website launch,",
-    descriptionHighlight: "built into every important step",
-    primaryCta: { label: "Try it for Free", href: "/pricing" },
-    secondaryCta: { label: "Watch a Demo", href: "/how-it-works" },
+      "Create projects, define YAML or JSON test scenarios, run headless browser checks, and inspect detailed reports,",
+    descriptionHighlight: "all from one fast Rust-powered platform",
+    primaryCta: { label: "Login", href: "#login" },
+    secondaryCta: { label: "How it works", href: "/how-it-works" },
     /** The animated product preview under the hero. */
     mockup: {
-      label: "Product preview: an AI agent managing a launch checklist",
-      client: { label: "Client:", name: "Mobain", date: "3 Feb" },
-      agent: { name: siteConfig.name, subtitle: "Managing launch progress", tags: ["Legal", "Domain", "Growth"] },
+      label: "Product preview: an automated browser test runner executing scenarios",
+      client: { label: "Project:", name: "Web App", date: "Today" },
+      agent: { name: siteConfig.name, subtitle: "Running E2E test suite", tags: ["YAML", "Runner", "Report"] },
       tasks: [
-        { title: "Task: Launch website", subtitle: "Assigned to agent + founder", tags: ["CMS", "SEO", "Domain"] },
-        { title: "Task: Outreach", subtitle: "Assigned to agent" },
+        { title: "Scenario: Login Flow", subtitle: "Headless browser check", tags: ["Auth", "Assert", "DOM"] },
+        { title: "Task: Export Report", subtitle: "JSON & Markdown" },
       ],
-      detailsLabel: "Task Details",
-      checklistTitle: "Launch To-Do's",
+      detailsLabel: "Run Details",
+      checklistTitle: "Test Pipeline",
       /**
        * The preview plays these steps in a loop (about 3 seconds each), like the live site.
        * `bars` = progress per checklist row (0–100). `highlight` = which card glows.
        */
-      rows: ["Website", "Brand kit", "LLC filing", "Domain", "Outreach"],
+      rows: ["Setup", "Navigate", "Assert DOM", "Screenshot", "Report"],
       steps: [
         {
-          label: "Kickoff",
+          label: "Queue",
           progress: 18,
           highlight: "agent",
           bars: [20, 25, 0, 40, 0],
-          toast: { title: "Checking domain...", subtitle: "mobain.co" },
+          toast: { title: "Loading scenario...", subtitle: "login-flow.yaml" },
         },
         {
-          label: "Build",
+          label: "Execute",
           progress: 51,
           highlight: "launch",
           bars: [60, 70, 25, 100, 0],
-          toast: { title: "Registering...", subtitle: "Mobain.co" },
+          toast: { title: "Running steps...", subtitle: "POST /api/v1/runs" },
         },
         {
-          label: "Outreach",
+          label: "Assert",
           progress: 82,
           highlight: "outreach",
           bars: [90, 100, 70, 100, 45],
-          toast: { title: "Filing LLC...", subtitle: "Delaware, US" },
+          toast: { title: "Capturing artifacts...", subtitle: "/artifacts/run-01.png" },
         },
         {
-          label: "Live",
+          label: "Passed",
           progress: 100,
           highlight: "none",
           bars: [100, 100, 100, 100, 100],
-          toast: { title: "Launched", subtitle: "mobain.co is live" },
+          toast: { title: "All checks passed", subtitle: "Report ready" },
           live: true,
         },
       ] satisfies { label: string; progress: number; highlight: "agent" | "launch" | "outreach" | "none"; bars: number[]; toast: { title: string; subtitle: string }; live?: boolean }[],
-      statusLabels: { todo: "To do", progress: "In progress", done: "Done" },
+      statusLabels: { todo: "Queued", progress: "Running", done: "Passed" },
     },
   },
 
@@ -317,12 +317,12 @@ export const homePage = {
   ],
 
   cta: {
-    title: "A smarter way to",
-    accent: "build a company",
+    title: "A faster way to",
+    accent: "test your web apps",
     description:
-      "Skip the endless research, planning, and setup. Vaxnori AI works alongside you to create your brand, organize your launch, and handle the operational details.",
+      "Skip brittle manual QA. Browser Tester lets you define scenarios, trigger automated runs, and export clean reports from one Rust-powered backend.",
     secondary: { label: "Contact Us", href: "/contact" },
-    primary: { label: "Try it for Free", href: "/pricing" },
+    primary: { label: "Login", href: "#login" },
   },
 
   integrations: {

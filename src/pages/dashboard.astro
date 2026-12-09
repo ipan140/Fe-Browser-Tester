@@ -1,0 +1,1248 @@
+---
+import AdminNavbar from "../components/admin/AdminNavbar.astro";
+import AdminSidebar from "../components/admin/AdminSidebar.astro";
+import "../styles/global.css";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard — Browser Tester</title>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body class="m-0 overflow-x-hidden bg-ink/5 p-0 text-ink antialiased">
+    <div class="flex min-h-screen">
+      <AdminSidebar />
+
+      <!-- Main Area -->
+      <div class="flex flex-1 flex-col">
+        <AdminNavbar />
+
+        <!-- Content -->
+        <main class="flex-1 p-6">
+          <!-- Unauth Notice -->
+          <div id="dash-unauth" class="hidden rounded-card border border-line bg-surface p-8 text-center">
+            <h2 class="font-heading-flex text-h4 text-ink">Anda belum login</h2>
+            <p class="mt-2 text-sm text-ink/70">
+              Silakan kembali ke <a href="/" class="text-brand underline">Home</a> dan klik <strong>Login</strong> untuk masuk.
+            </p>
+          </div>
+
+          <div id="dash-content" class="hidden space-y-6">
+            <p id="dash-error" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600"></p>
+
+            <!-- Overview Panel -->
+            <div id="panel-overview" class="dash-panel space-y-6">
+              <div>
+                <h1 class="font-heading-flex text-2xl font-semibold text-ink">Dashboard</h1>
+                <p class="text-sm text-ink/60">Ringkasan projects, scenarios, dan laporan testing.</p>
+              </div>
+
+              <!-- Stat Cards -->
+              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="rounded-card border border-line bg-surface p-5">
+                  <p class="text-xs font-medium uppercase tracking-wider text-ink/50">Projects</p>
+                  <p id="stat-projects" class="mt-2 text-3xl font-bold text-ink">0</p>
+                </div>
+                <div class="rounded-card border border-line bg-surface p-5">
+                  <p class="text-xs font-medium uppercase tracking-wider text-ink/50">Scenarios</p>
+                  <p id="stat-scenarios" class="mt-2 text-3xl font-bold text-ink">0</p>
+                </div>
+                <div class="rounded-card border border-line bg-surface p-5">
+                  <p class="text-xs font-medium uppercase tracking-wider text-ink/50">Reports</p>
+                  <p id="stat-reports" class="mt-2 text-3xl font-bold text-ink">0</p>
+                </div>
+                <div class="rounded-card border border-line bg-surface p-5">
+                  <p class="text-xs font-medium uppercase tracking-wider text-ink/50">Backend</p>
+                  <p id="stat-be" class="mt-2 text-lg font-semibold text-emerald-600">Checking...</p>
+                </div>
+              </div>
+
+              <!-- ApexCharts Summary -->
+              <div class="rounded-card border border-line bg-surface p-6">
+                <h2 class="font-heading-flex text-lg font-semibold text-ink">Statistik Testing</h2>
+                <p class="text-xs text-ink/60">Ringkasan jumlah Projects, Scenarios, dan Reports</p>
+                <div id="overview-chart" class="mt-4"></div>
+              </div>
+
+              <!-- Overview Table -->
+              <div class="rounded-card border border-line bg-surface p-6">
+                <div class="flex items-center justify-between">
+                  <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Projects Terbaru</h2>
+                  <button id="refresh-overview" type="button" class="text-sm font-medium text-brand hover:underline">
+                    Refresh
+                  </button>
+                </div>
+                <div class="mt-4 overflow-x-auto rounded-lg border border-line">
+                  <table class="w-full border-collapse text-left text-sm">
+                    <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+                      <tr>
+                        <th class="border-b border-r border-line px-4 py-3">Nama Project</th>
+                        <th class="border-b border-r border-line px-4 py-3">Base URL</th>
+                        <th class="border-b border-r border-line px-4 py-3">ID</th>
+                        <th class="border-b border-line px-4 py-3">Dibuat</th>
+                      </tr>
+                    </thead>
+                    <tbody id="overview-table-body" class="divide-y divide-line text-ink/80">
+                      <tr>
+                        <td colspan="4" class="px-4 py-4 text-center text-ink/50">Memuat data...</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Projects Panel -->
+            <div id="panel-projects" class="dash-panel hidden space-y-6">
+              <div class="rounded-card border border-line bg-surface p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Projects</h2>
+                    <p class="text-xs text-ink/60">Kelola daftar project aplikasi yang akan diuji.</p>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button id="refresh-projects" type="button" class="text-sm font-medium text-brand hover:underline">
+                      Refresh
+                    </button>
+                    <button
+                      id="open-project-modal"
+                      type="button"
+                      class="rounded-lg bg-brand px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:opacity-90"
+                    >
+                      + Project Baru
+                    </button>
+                  </div>
+                </div>
+                <div id="projects-list" class="mt-4 space-y-3 text-sm text-ink/80">Memuat...</div>
+              </div>
+            </div>
+
+            <!-- Project Modal -->
+            <div
+              id="project-modal"
+              class="fixed inset-0 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"
+              style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background-color: rgba(0, 0, 0, 0.5);"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div class="relative w-full max-w-lg rounded-card border border-line bg-surface p-6 text-ink shadow-xl">
+                <button
+                  id="close-project-modal"
+                  type="button"
+                  aria-label="Tutup modal"
+                  class="absolute top-4 right-4 rounded-lg p-1.5 text-ink/60 hover:bg-ink/5 hover:text-ink"
+                >
+                  ✕
+                </button>
+                <h2 id="proj-modal-title" class="font-heading-flex text-lg font-semibold text-ink">Tambah Project</h2>
+                <form id="project-form" class="mt-4 space-y-4">
+                  <div>
+                    <label for="proj-name" class="block text-sm font-medium text-ink">Nama Project</label>
+                    <input
+                      id="proj-name"
+                      type="text"
+                      required
+                      placeholder="My Web App"
+                      class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                    />
+                  </div>
+                  <div>
+                    <label for="proj-url" class="block text-sm font-medium text-ink">Base URL</label>
+                    <input
+                      id="proj-url"
+                      type="url"
+                      required
+                      placeholder="https://example.com"
+                      class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                    />
+                  </div>
+                  <div class="flex justify-end gap-3 pt-2">
+                    <button
+                      id="cancel-project-modal"
+                      type="button"
+                      class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      id="proj-submit-btn"
+                      type="submit"
+                      class="rounded-lg bg-brand px-5 py-2 text-sm font-medium text-white transition hover:opacity-90"
+                    >
+                      Simpan Project
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Scenarios Panel -->
+            <div id="panel-scenarios" class="dash-panel hidden space-y-6">
+              <div class="rounded-card border border-line bg-surface p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Scenarios</h2>
+                    <p class="text-xs text-ink/60">Kelola skenario pengujian browser Anda.</p>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button id="refresh-scenarios" type="button" class="text-sm font-medium text-brand hover:underline">
+                      Refresh
+                    </button>
+                    <button
+                      id="open-scenario-modal"
+                      type="button"
+                      class="rounded-lg bg-brand px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:opacity-90"
+                    >
+                      + Scenario Baru
+                    </button>
+                  </div>
+                </div>
+                <div id="scenarios-list" class="mt-4 space-y-3 text-sm text-ink/80">Memuat...</div>
+              </div>
+            </div>
+
+            <!-- Scenario Modal -->
+            <div
+              id="scenario-modal"
+              class="fixed inset-0 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"
+              style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background-color: rgba(0, 0, 0, 0.5);"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div class="relative w-full max-w-2xl rounded-card border border-line bg-surface p-6 text-ink shadow-xl">
+                <button
+                  id="close-scenario-modal"
+                  type="button"
+                  aria-label="Tutup modal"
+                  class="absolute top-4 right-4 rounded-lg p-1.5 text-ink/60 hover:bg-ink/5 hover:text-ink"
+                >
+                  ✕
+                </button>
+                <h2 id="scen-modal-title" class="font-heading-flex text-lg font-semibold text-ink">
+                  Tambah Scenario
+                </h2>
+                <form id="scenario-form" class="mt-4 space-y-4">
+                  <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label for="scen-project-id" class="block text-sm font-medium text-ink">Project</label>
+                      <select
+                        id="scen-project-id"
+                        required
+                        class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                      >
+                        <option value="">Pilih Project...</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="scen-name" class="block text-sm font-medium text-ink">Nama Scenario</label>
+                      <input
+                        id="scen-name"
+                        type="text"
+                        required
+                        placeholder="Login Flow Check"
+                        class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <label for="scen-steps" class="block text-sm font-medium text-ink">Steps (JSON)</label>
+                      <div class="flex flex-wrap gap-1.5">
+                        <button type="button" data-tpl="goto" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Goto</button>
+                        <button type="button" data-tpl="click" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Click</button>
+                        <button type="button" data-tpl="fill" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Fill</button>
+                        <button type="button" data-tpl="assert" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Assert</button>
+                        <button type="button" data-tpl="wait" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Wait</button>
+                      </div>
+                    </div>
+                    <textarea
+                      id="scen-steps"
+                      rows="5"
+                      required
+                      class="mt-1.5 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none focus:ring-1 focus:ring-brand"
+                      set:text={'[\n  { "action": "goto", "path": "/" }\n]'}
+                    ></textarea>
+                    <p class="mt-1 text-[11px] text-ink/50">
+                      Gunakan CSS selector standar (contoh: <code>button[type='submit']</code>, <code>a[href*='dashboard']</code>, <code>#id</code>), bukan <code>text=...</code>.
+                    </p>
+                  </div>
+                  <div class="flex justify-end gap-3 pt-2">
+                    <button
+                      id="scen-cancel-btn"
+                      type="button"
+                      class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      id="scen-submit-btn"
+                      type="submit"
+                      class="rounded-lg bg-brand px-5 py-2 text-sm font-medium text-white transition hover:opacity-90"
+                    >
+                      Simpan Scenario
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Runs Panel -->
+            <div id="panel-runs" class="dash-panel hidden space-y-6">
+              <div class="rounded-card border border-line bg-surface p-6">
+                <h2 class="font-heading-flex text-lg font-semibold text-ink">Status Test Run</h2>
+                <p class="mt-1 text-xs text-ink/60">
+                  Progress eksekusi pengujian browser otomatis dari Backend.
+                </p>
+                <div id="run-status-card" class="mt-6 hidden rounded-card border border-line bg-surface p-5 shadow-sm">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      <span
+                        id="run-spinner"
+                        class="inline-block h-3 w-3 animate-pulse rounded-full bg-brand"
+                      ></span>
+                      <div>
+                        <p class="text-xs text-ink/60">
+                          Run ID: <span id="run-id-text" class="font-mono text-ink"></span>
+                        </p>
+                        <p id="run-step-text" class="mt-0.5 text-sm font-semibold text-ink">
+                          Memulai eksekusi...
+                        </p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <span id="run-pct-text" class="font-mono text-xs font-semibold text-ink/70">0%</span>
+                      <span id="run-badge" class="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold uppercase text-brand">
+                        running
+                      </span>
+                    </div>
+                  </div>
+                  <div class="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
+                    <div
+                      id="run-progress-bar"
+                      class="h-full rounded-full bg-brand transition-all duration-300"
+                      style="width: 8%;"
+                    ></div>
+                  </div>
+                  <div id="run-steps-list" class="mt-4 space-y-1.5"></div>
+                  <div
+                    id="run-log"
+                    class="mt-3 max-h-36 space-y-1 overflow-y-auto rounded-lg bg-ink/5 p-3 font-mono text-xs text-ink/70"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Info Modal -->
+            <div
+              id="info-modal"
+              class="fixed inset-0 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"
+              style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background-color: rgba(0, 0, 0, 0.5);"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div class="relative w-full max-w-md rounded-card border border-line bg-surface p-6 text-ink shadow-xl">
+                <button
+                  id="close-info-modal"
+                  type="button"
+                  aria-label="Tutup modal"
+                  class="absolute top-4 right-4 rounded-lg p-1.5 text-ink/60 hover:bg-ink/5 hover:text-ink"
+                >
+                  ✕
+                </button>
+                <h2 id="info-modal-title" class="font-heading-flex text-lg font-semibold text-ink">Informasi</h2>
+                <div id="info-modal-body" class="mt-3 space-y-2 text-sm text-ink/80"></div>
+                <div class="mt-5 flex justify-end">
+                  <button
+                    id="ok-info-modal"
+                    type="button"
+                    class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+                  >
+                    Mengerti
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Reports Panel -->
+            <div id="panel-reports" class="dash-panel hidden space-y-6">
+              <div class="rounded-card border border-line bg-surface p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Reports</h2>
+                    <p class="text-xs text-ink/60">Riwayat hasil pengujian berdasarkan project & scenario.</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <select
+                      id="report-project-filter"
+                      class="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+                    >
+                      <option value="">Semua Project</option>
+                    </select>
+                    <button id="refresh-reports" type="button" class="text-sm font-medium text-brand hover:underline">
+                      Refresh
+                    </button>
+                  </div>
+                </div>
+                <div id="reports-list" class="mt-4 space-y-3 text-sm text-ink/80">Memuat...</div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      import {
+        createProject,
+        createScenario,
+        deleteProject,
+        deleteScenario,
+        fetchReportMarkdown,
+        getRunStatus,
+        getStoredUser,
+        getToken,
+        healthCheck,
+        listProjects,
+        listReports,
+        listScenarios,
+        triggerRun,
+        updateProject,
+        updateScenario,
+      } from "../lib/api";
+
+      const beDot = document.getElementById("be-dot");
+      const beStatusText = document.getElementById("be-status-text");
+      const statBe = document.getElementById("stat-be");
+      const dashUnauth = document.getElementById("dash-unauth");
+      const dashContent = document.getElementById("dash-content");
+      const dashError = document.getElementById("dash-error");
+
+      function showError(msg: string) {
+        if (!dashError) return;
+        dashError.textContent = msg;
+        dashError.classList.remove("hidden");
+      }
+
+      async function checkBackend() {
+        try {
+          const res = await healthCheck();
+          if (beDot) beDot.className = "h-2 w-2 rounded-full bg-emerald-500";
+          if (beStatusText) beStatusText.textContent = `BE Online (${res.service})`;
+          if (statBe) {
+            statBe.textContent = "Online";
+            statBe.className = "mt-2 text-lg font-semibold text-emerald-600";
+          }
+        } catch {
+          if (beDot) beDot.className = "h-2 w-2 rounded-full bg-red-500";
+          if (beStatusText) beStatusText.textContent = "BE Offline (port 3000)";
+          if (statBe) {
+            statBe.textContent = "Offline";
+            statBe.className = "mt-2 text-lg font-semibold text-red-600";
+          }
+        }
+      }
+
+      let overviewChart: any = null;
+
+      function renderOverviewChart(projCount: number, scenCount: number, repCount: number) {
+        const chartEl = document.getElementById("overview-chart");
+        const ApexChartsLib = (window as any).ApexCharts;
+        if (!chartEl || !ApexChartsLib) return;
+
+        const options = {
+          chart: { type: "bar", height: 260, toolbar: { show: false } },
+          series: [{ name: "Total", data: [projCount, scenCount, repCount] }],
+          xaxis: { categories: ["Projects", "Scenarios", "Reports"] },
+          colors: ["#ff4d24"],
+          plotOptions: { bar: { borderRadius: 6, columnWidth: "40%" } },
+          dataLabels: { enabled: true },
+        };
+
+        if (overviewChart) {
+          overviewChart.updateOptions(options);
+        } else {
+          overviewChart = new ApexChartsLib(chartEl, options);
+          overviewChart.render();
+        }
+      }
+
+      async function loadOverviewStats() {
+        try {
+          const [projects, scenarios, reports] = await Promise.all([
+            listProjects(),
+            listScenarios(),
+            listReports(),
+          ]);
+          const sp = document.getElementById("stat-projects");
+          const ss = document.getElementById("stat-scenarios");
+          const sr = document.getElementById("stat-reports");
+          if (sp) sp.textContent = String(projects.length);
+          if (ss) ss.textContent = String(scenarios.length);
+          if (sr) sr.textContent = String(reports.length);
+
+          renderOverviewChart(projects.length, scenarios.length, reports.length);
+
+          const tbody = document.getElementById("overview-table-body");
+          if (tbody) {
+            if (projects.length === 0) {
+              tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-ink/50">Belum ada project. Tambahkan di menu Projects.</td></tr>`;
+            } else {
+              tbody.innerHTML = projects
+                .map(
+                  (p) => `
+                <tr class="hover:bg-ink/5 transition">
+                  <td class="border-r border-line px-4 py-3 font-medium text-ink">${p.name}</td>
+                  <td class="border-r border-line px-4 py-3 text-ink/70">${p.base_url}</td>
+                  <td class="border-r border-line px-4 py-3 font-mono text-xs text-ink/60">${p.id}</td>
+                  <td class="px-4 py-3 text-xs text-ink/60">${new Date(p.created_at).toLocaleDateString("id-ID")}</td>
+                </tr>`,
+                )
+                .join("");
+            }
+          }
+        } catch {
+          // ignore if any endpoint fails
+        }
+      }
+
+      async function loadProjects() {
+        const el = document.getElementById("projects-list");
+        if (!el) return;
+        el.textContent = "Memuat...";
+        try {
+          const projects = await listProjects();
+          if (projects.length === 0) {
+            el.textContent = "Belum ada project.";
+            return;
+          }
+          el.innerHTML = `
+            <div class="overflow-x-auto rounded-lg border border-line">
+              <table class="w-full border-collapse text-left text-sm">
+                <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+                  <tr>
+                    <th class="border-b border-r border-line px-4 py-3">Aksi</th>
+                    <th class="border-b border-r border-line px-4 py-3">Nama Project</th>
+                    <th class="border-b border-r border-line px-4 py-3">Base URL</th>
+                    <th class="border-b border-line px-4 py-3">ID</th>
+                  </tr>
+                </thead>
+                <tbody id="projects-tbody" class="divide-y divide-line text-ink/80"></tbody>
+              </table>
+            </div>`;
+          const tbody = document.getElementById("projects-tbody");
+          if (!tbody) return;
+          for (const p of projects) {
+            const tr = document.createElement("tr");
+            tr.className = "hover:bg-ink/5 transition";
+            tr.innerHTML = `
+              <td class="border-r border-line px-4 py-3"></td>
+              <td class="border-r border-line px-4 py-3 font-medium text-ink">${p.name}</td>
+              <td class="border-r border-line px-4 py-3 text-ink/70">${p.base_url}</td>
+              <td class="px-4 py-3 font-mono text-xs text-ink/60">${p.id}</td>
+            `;
+            const actionTd = tr.firstElementChild!;
+            const actions = document.createElement("div");
+            actions.className = "flex items-center gap-2";
+
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.title = "Edit Project";
+            editBtn.className = "rounded p-1.5 text-ink/70 hover:bg-ink/10 hover:text-ink transition";
+            editBtn.innerHTML = `<i data-lucide="pencil" class="h-4 w-4"></i>`;
+            editBtn.addEventListener("click", () => startEditProject(p));
+
+            const scenBtn = document.createElement("button");
+            scenBtn.type = "button";
+            scenBtn.title = "Kelola Scenario";
+            scenBtn.className = "rounded p-1.5 text-brand hover:bg-brand/10 transition";
+            scenBtn.innerHTML = `<i data-lucide="layers" class="h-4 w-4"></i>`;
+            scenBtn.addEventListener("click", () => {
+              selectedProjectFilter = p.id;
+              switchTab("scenarios");
+              const sel = document.getElementById("scen-project-id") as HTMLSelectElement | null;
+              if (sel) sel.value = p.id;
+            });
+
+            const del = document.createElement("button");
+            del.type = "button";
+            del.title = "Hapus Project";
+            del.className = "rounded p-1.5 text-red-600 hover:bg-red-50 transition";
+            del.innerHTML = `<i data-lucide="trash-2" class="h-4 w-4"></i>`;
+            del.addEventListener("click", async () => {
+              await deleteProject(p.id);
+              loadProjects();
+              loadOverviewStats();
+            });
+            const infoBtn = document.createElement("button");
+            infoBtn.type = "button";
+            infoBtn.title = "Detail Project";
+            infoBtn.className = "rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition";
+            infoBtn.innerHTML = `<i data-lucide="info" class="h-4 w-4"></i>`;
+            infoBtn.addEventListener("click", () => {
+              showInfoModal(
+                `Detail Project: ${p.name}`,
+                `<div class="space-y-2 text-xs">
+                  <p><strong>Nama:</strong> ${p.name}</p>
+                  <p><strong>Base URL:</strong> ${p.base_url}</p>
+                  <p><strong>ID:</strong> <span class="font-mono">${p.id}</span></p>
+                  <p><strong>Dibuat:</strong> ${new Date(p.created_at).toLocaleString("id-ID")}</p>
+                </div>`,
+              );
+            });
+
+            actions.append(infoBtn, editBtn, scenBtn, del);
+            actionTd.appendChild(actions);
+            tbody.appendChild(tr);
+          }
+          (window as any).lucide?.createIcons();
+        } catch (err) {
+          el.textContent = err instanceof Error ? err.message : "Gagal memuat projects";
+        }
+      }
+
+      async function populateProjectSelect() {
+        const sel = document.getElementById("scen-project-id") as HTMLSelectElement | null;
+        if (!sel) return;
+        const current = sel.value;
+        try {
+          const projects = await listProjects();
+          sel.innerHTML = `<option value="">Pilih Project...</option>` +
+            projects.map((p) => `<option value="${p.id}">${p.name} (${p.base_url})</option>`).join("");
+          if (current) sel.value = current;
+        } catch {
+          // ignore
+        }
+      }
+
+      let selectedProjectFilter: string | null = null;
+
+      async function loadScenarios() {
+        await populateProjectSelect();
+        const el = document.getElementById("scenarios-list");
+        if (!el) return;
+        el.textContent = "Memuat...";
+        try {
+          const allItems = (await listScenarios()) as any[];
+          const items = selectedProjectFilter
+            ? allItems.filter((s) => s.project_id === selectedProjectFilter)
+            : allItems;
+          if (items.length === 0) {
+            el.textContent = selectedProjectFilter
+              ? "Belum ada scenario untuk project ini."
+              : "Belum ada scenario. Silakan buat dengan tombol + Scenario Baru.";
+            return;
+          }
+          el.innerHTML = `
+            <div class="overflow-x-auto rounded-lg border border-line">
+              <table class="w-full border-collapse text-left text-sm">
+                <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+                  <tr>
+                    <th class="border-b border-r border-line px-4 py-3">Aksi</th>
+                    <th class="border-b border-r border-line px-4 py-3">Nama Scenario</th>
+                    <th class="border-b border-r border-line px-4 py-3">Steps</th>
+                    <th class="border-b border-line px-4 py-3">ID</th>
+                  </tr>
+                </thead>
+                <tbody id="scenarios-tbody" class="divide-y divide-line text-ink/80"></tbody>
+              </table>
+            </div>`;
+          const tbody = document.getElementById("scenarios-tbody");
+          if (!tbody) return;
+          for (const s of items) {
+            const tr = document.createElement("tr");
+            tr.className = "hover:bg-ink/5 transition";
+            const stepsCount = Array.isArray(s.steps) ? s.steps.length : 0;
+            tr.innerHTML = `
+              <td class="border-r border-line px-4 py-3"></td>
+              <td class="border-r border-line px-4 py-3 font-medium text-ink">${s.name || "Scenario"}</td>
+              <td class="border-r border-line px-4 py-3 text-xs text-ink/70">${stepsCount} step</td>
+              <td class="px-4 py-3 font-mono text-xs text-ink/60">${s.id}</td>
+            `;
+            const actionTd = tr.firstElementChild!;
+            const actions = document.createElement("div");
+            actions.className = "flex items-center gap-2";
+
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.title = "Edit Scenario";
+            editBtn.className = "rounded p-1.5 text-ink/70 hover:bg-ink/10 hover:text-ink transition";
+            editBtn.innerHTML = `<i data-lucide="pencil" class="h-4 w-4"></i>`;
+            editBtn.addEventListener("click", () => startEditScenario(s));
+
+            const runBtn = document.createElement("button");
+            runBtn.type = "button";
+            runBtn.title = "Run Test";
+            runBtn.className = "rounded p-1.5 text-brand hover:bg-brand/10 transition";
+            runBtn.innerHTML = `<i data-lucide="play" class="h-4 w-4"></i>`;
+            runBtn.addEventListener("click", async () => {
+              switchTab("runs");
+              await populateScenarioSelect();
+              const input = document.getElementById("run-scenario-id") as HTMLSelectElement | null;
+              if (input) input.value = s.id;
+              await startScenarioRun(s.id);
+            });
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.title = "Hapus Scenario";
+            delBtn.className = "rounded p-1.5 text-red-600 hover:bg-red-50 transition";
+            delBtn.innerHTML = `<i data-lucide="trash-2" class="h-4 w-4"></i>`;
+            delBtn.addEventListener("click", async () => {
+              await deleteScenario(s.id);
+              loadScenarios();
+              loadOverviewStats();
+            });
+
+            const infoBtn = document.createElement("button");
+            infoBtn.type = "button";
+            infoBtn.title = "Detail Scenario";
+            infoBtn.className = "rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition";
+            infoBtn.innerHTML = `<i data-lucide="info" class="h-4 w-4"></i>`;
+            infoBtn.addEventListener("click", () => {
+              const stepsJson = JSON.stringify(s.steps || [], null, 2);
+              showInfoModal(
+                `Detail Scenario: ${s.name || "Scenario"}`,
+                `<div class="space-y-2 text-xs">
+                  <p><strong>Nama:</strong> ${s.name || "-"}</p>
+                  <p><strong>ID:</strong> <span class="font-mono">${s.id}</span></p>
+                  <p><strong>Project ID:</strong> <span class="font-mono">${s.project_id || "-"}</span></p>
+                  <p><strong>Steps (${Array.isArray(s.steps) ? s.steps.length : 0}):</strong></p>
+                  <pre class="max-h-48 overflow-auto rounded bg-ink/5 p-2 font-mono text-[11px]">${stepsJson}</pre>
+                </div>`,
+              );
+            });
+
+            actions.append(infoBtn, editBtn, runBtn, delBtn);
+            actionTd.appendChild(actions);
+            tbody.appendChild(tr);
+          }
+          (window as any).lucide?.createIcons();
+        } catch (err) {
+          el.textContent = err instanceof Error ? err.message : "Gagal memuat scenarios";
+        }
+      }
+
+      let allReportsCache: any[] = [];
+      let reportScenarioMap = new Map<string, { name: string; projectId: string }>();
+      let reportProjectMap = new Map<string, string>();
+      let reportPage = 1;
+      const REPORT_PAGE_SIZE = 10;
+
+      function renderReportsTable() {
+        const el = document.getElementById("reports-list");
+        const filterSel = document.getElementById("report-project-filter") as HTMLSelectElement | null;
+        if (!el) return;
+
+        const projFilter = filterSel?.value || "";
+        const filtered = projFilter
+          ? allReportsCache.filter((r) => {
+              const scen = reportScenarioMap.get(r.scenario_id);
+              return scen?.projectId === projFilter;
+            })
+          : allReportsCache;
+
+        if (filtered.length === 0) {
+          el.textContent = "Belum ada report untuk filter ini.";
+          return;
+        }
+
+        const totalPages = Math.max(1, Math.ceil(filtered.length / REPORT_PAGE_SIZE));
+        if (reportPage > totalPages) reportPage = totalPages;
+        const start = (reportPage - 1) * REPORT_PAGE_SIZE;
+        const pageItems = filtered.slice(start, start + REPORT_PAGE_SIZE);
+
+        el.innerHTML = `
+          <div class="overflow-x-auto rounded-lg border border-line">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+                <tr>
+                  <th class="border-b border-r border-line px-4 py-3">Aksi</th>
+                  <th class="border-b border-r border-line px-4 py-3">Project</th>
+                  <th class="border-b border-r border-line px-4 py-3">Scenario</th>
+                  <th class="border-b border-r border-line px-4 py-3">Status</th>
+                  <th class="border-b border-line px-4 py-3">Dibuat</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line text-ink/80">
+                ${pageItems
+                  .map((r) => {
+                    const id = r.run_id || r.id || "-";
+                    const scen = reportScenarioMap.get(r.scenario_id);
+                    const projName = scen ? reportProjectMap.get(scen.projectId) || "-" : "-";
+                    const scenName = scen?.name || r.scenario_id || "-";
+                    const status = r.status || "unknown";
+                    const badgeCls =
+                      status === "passed" || status === "completed"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : status === "failed"
+                          ? "bg-red-100 text-red-700"
+                          : "bg-ink/10 text-ink/70";
+                    const date = r.created_at
+                      ? new Date(r.created_at).toLocaleString("id-ID")
+                      : "-";
+                    return `
+                      <tr class="hover:bg-ink/5 transition">
+                        <td class="border-r border-line px-4 py-3">
+                          <button
+                            type="button"
+                            data-md-id="${id}"
+                            title="Buka Report Markdown"
+                            class="btn-md-report rounded p-1.5 text-brand hover:bg-brand/10 transition"
+                          >
+                            <i data-lucide="file-text" class="h-4 w-4"></i>
+                          </button>
+                        </td>
+                        <td class="border-r border-line px-4 py-3 font-medium text-ink">${projName}</td>
+                        <td class="border-r border-line px-4 py-3 text-ink/80">${scenName}</td>
+                        <td class="border-r border-line px-4 py-3">
+                          <span class="rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeCls}">${status}</span>
+                        </td>
+                        <td class="px-4 py-3 text-xs text-ink/60">${date}</td>
+                      </tr>`;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/70">
+            <span>Menampilkan ${start + 1}–${Math.min(start + REPORT_PAGE_SIZE, filtered.length)} dari ${filtered.length} report</span>
+            <div class="flex items-center gap-2">
+              <button id="rep-prev" type="button" ${reportPage <= 1 ? "disabled" : ""} class="rounded border border-line px-3 py-1 disabled:opacity-40 hover:bg-ink/5">Prev</button>
+              <span>Hal ${reportPage} / ${totalPages}</span>
+              <button id="rep-next" type="button" ${reportPage >= totalPages ? "disabled" : ""} class="rounded border border-line px-3 py-1 disabled:opacity-40 hover:bg-ink/5">Next</button>
+            </div>
+          </div>`;
+
+        (window as any).lucide?.createIcons();
+
+        document.getElementById("rep-prev")?.addEventListener("click", () => {
+          if (reportPage > 1) {
+            reportPage--;
+            renderReportsTable();
+          }
+        });
+        document.getElementById("rep-next")?.addEventListener("click", () => {
+          if (reportPage < totalPages) {
+            reportPage++;
+            renderReportsTable();
+          }
+        });
+
+        el.querySelectorAll(".btn-md-report").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = (btn as HTMLElement).dataset.mdId;
+            if (!id) return;
+            try {
+              const md = await fetchReportMarkdown(id);
+              const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+              const url = URL.createObjectURL(blob);
+              window.open(url, "_blank");
+            } catch (err) {
+              showError(err instanceof Error ? err.message : "Gagal membuka report Markdown");
+            }
+          });
+        });
+      }
+
+      async function loadReports() {
+        const el = document.getElementById("reports-list");
+        const filterSel = document.getElementById("report-project-filter") as HTMLSelectElement | null;
+        if (!el) return;
+        el.textContent = "Memuat...";
+        try {
+          const [reports, scenarios, projects] = await Promise.all([
+            listReports() as Promise<any[]>,
+            listScenarios() as Promise<any[]>,
+            listProjects(),
+          ]);
+
+          reportProjectMap = new Map(projects.map((p) => [p.id, p.name]));
+          reportScenarioMap = new Map(
+            scenarios.map((s) => [s.id, { name: s.name || "Scenario", projectId: s.project_id }]),
+          );
+
+          if (filterSel) {
+            const current = filterSel.value;
+            filterSel.innerHTML =
+              `<option value="">Semua Project</option>` +
+              projects.map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
+            if (current) filterSel.value = current;
+          }
+
+          allReportsCache = reports;
+          reportPage = 1;
+          renderReportsTable();
+        } catch (err) {
+          el.textContent = err instanceof Error ? err.message : "Gagal memuat reports";
+        }
+      }
+
+      const infoModal = document.getElementById("info-modal");
+      const infoTitle = document.getElementById("info-modal-title");
+      const infoBody = document.getElementById("info-modal-body");
+
+      function showInfoModal(title: string, html: string) {
+        if (infoTitle) infoTitle.textContent = title;
+        if (infoBody) infoBody.innerHTML = html;
+        infoModal?.classList.remove("hidden");
+        infoModal?.classList.add("flex");
+      }
+
+      function closeInfoModal() {
+        infoModal?.classList.add("hidden");
+        infoModal?.classList.remove("flex");
+      }
+      document.getElementById("close-info-modal")?.addEventListener("click", closeInfoModal);
+      document.getElementById("ok-info-modal")?.addEventListener("click", closeInfoModal);
+      infoModal?.addEventListener("click", (e) => {
+        if (e.target === infoModal) closeInfoModal();
+      });
+
+      document.getElementById("report-project-filter")?.addEventListener("change", () => {
+        reportPage = 1;
+        renderReportsTable();
+      });
+
+      async function populateScenarioSelect() {
+        const sel = document.getElementById("run-scenario-id") as HTMLSelectElement | null;
+        if (!sel) return;
+        const current = sel.value;
+        try {
+          const items = (await listScenarios()) as any[];
+          sel.innerHTML =
+            `<option value="">Pilih Scenario...</option>` +
+            items.map((s) => `<option value="${s.id}">${s.name || "Scenario"} (${s.id})</option>`).join("");
+          if (current) sel.value = current;
+        } catch {
+          // ignore
+        }
+      }
+
+      function switchTab(target: string) {
+        document.querySelectorAll(".dash-tab").forEach((b) => {
+          const isTarget = (b as HTMLElement).dataset.tab === target;
+          b.className = isTarget
+            ? "dash-tab flex w-full items-center gap-3 rounded-lg bg-brand px-3.5 py-2.5 text-left text-sm font-medium text-white transition"
+            : "dash-tab flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm font-medium text-zinc-300 transition hover:bg-zinc-800 hover:text-white";
+        });
+        document.querySelectorAll(".dash-panel").forEach((p) => p.classList.add("hidden"));
+        document.getElementById(`panel-${target}`)?.classList.remove("hidden");
+
+        if (target === "overview") loadOverviewStats();
+        if (target === "projects") loadProjects();
+        if (target === "scenarios") loadScenarios();
+        if (target === "runs") populateScenarioSelect();
+        if (target === "reports") loadReports();
+      }
+
+      document.querySelectorAll(".dash-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = (btn as HTMLElement).dataset.tab;
+          if (target) switchTab(target);
+        });
+      });
+
+      const stepTemplates: Record<string, object> = {
+        goto: { action: "goto", path: "/" },
+        click: { action: "click", selector: "button[type='submit']" },
+        fill: { action: "fill", selector: "input[name='email']", value: "user@example.com" },
+        assert: { action: "assert_text", selector: "h1", text: "Welcome" },
+        wait: { action: "wait", ms: 2000 },
+      };
+
+      document.querySelectorAll(".scen-tpl").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = (btn as HTMLElement).dataset.tpl;
+          const ta = document.getElementById("scen-steps") as HTMLTextAreaElement | null;
+          if (!key || !ta || !stepTemplates[key]) return;
+          try {
+            const arr = JSON.parse(ta.value || "[]");
+            if (Array.isArray(arr)) {
+              arr.push(stepTemplates[key]);
+              ta.value = JSON.stringify(arr, null, 2);
+            }
+          } catch {
+            ta.value = JSON.stringify([stepTemplates[key]], null, 2);
+          }
+        });
+      });
+
+      let editingScenarioId: string | null = null;
+      const scenModal = document.getElementById("scenario-modal");
+
+      function openScenarioModal() {
+        scenModal?.classList.remove("hidden");
+        scenModal?.classList.add("flex");
+      }
+
+      function closeScenarioModal() {
+        scenModal?.classList.add("hidden");
+        scenModal?.classList.remove("flex");
+        resetScenarioForm();
+      }
+
+      function startEditScenario(s: any) {
+        editingScenarioId = s.id;
+        const titleEl = document.getElementById("scen-modal-title");
+        const projSel = document.getElementById("scen-project-id") as HTMLSelectElement | null;
+        const nameEl = document.getElementById("scen-name") as HTMLInputElement | null;
+        const stepsEl = document.getElementById("scen-steps") as HTMLTextAreaElement | null;
+        const submitBtn = document.getElementById("scen-submit-btn");
+
+        if (titleEl) titleEl.textContent = "Edit Scenario";
+        if (projSel && s.project_id) projSel.value = s.project_id;
+        if (nameEl) nameEl.value = s.name || "";
+        if (stepsEl) stepsEl.value = JSON.stringify(s.steps || [], null, 2);
+        if (submitBtn) submitBtn.textContent = "Update Scenario";
+        openScenarioModal();
+      }
+
+      function resetScenarioForm() {
+        editingScenarioId = null;
+        (document.getElementById("scenario-form") as HTMLFormElement | null)?.reset();
+        const titleEl = document.getElementById("scen-modal-title");
+        const submitBtn = document.getElementById("scen-submit-btn");
+        if (titleEl) titleEl.textContent = "Tambah Scenario";
+        if (submitBtn) submitBtn.textContent = "Simpan Scenario";
+      }
+
+      document.getElementById("open-scenario-modal")?.addEventListener("click", () => {
+        resetScenarioForm();
+        openScenarioModal();
+      });
+      document.getElementById("close-scenario-modal")?.addEventListener("click", closeScenarioModal);
+      document.getElementById("scen-cancel-btn")?.addEventListener("click", closeScenarioModal);
+      scenModal?.addEventListener("click", (e) => {
+        if (e.target === scenModal) closeScenarioModal();
+      });
+
+      document.getElementById("scenario-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const project_id = (document.getElementById("scen-project-id") as HTMLSelectElement).value;
+        const name = (document.getElementById("scen-name") as HTMLInputElement).value;
+        const stepsRaw = (document.getElementById("scen-steps") as HTMLTextAreaElement).value;
+        try {
+          const steps = JSON.parse(stepsRaw);
+          if (editingScenarioId) {
+            await updateScenario(editingScenarioId, { project_id, name, steps });
+          } else {
+            await createScenario({ project_id, name, steps });
+          }
+          closeScenarioModal();
+          loadScenarios();
+          loadOverviewStats();
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Gagal menyimpan scenario");
+        }
+      });
+
+      let editingProjectId: string | null = null;
+      const projModal = document.getElementById("project-modal");
+      function openProjectModal() {
+        projModal?.classList.remove("hidden");
+        projModal?.classList.add("flex");
+      }
+      function closeProjectModal() {
+        projModal?.classList.add("hidden");
+        projModal?.classList.remove("flex");
+        editingProjectId = null;
+        (document.getElementById("project-form") as HTMLFormElement | null)?.reset();
+        const titleEl = document.getElementById("proj-modal-title");
+        const submitBtn = document.getElementById("proj-submit-btn");
+        if (titleEl) titleEl.textContent = "Tambah Project";
+        if (submitBtn) submitBtn.textContent = "Simpan Project";
+      }
+      function startEditProject(p: any) {
+        editingProjectId = p.id;
+        const titleEl = document.getElementById("proj-modal-title");
+        const submitBtn = document.getElementById("proj-submit-btn");
+        const nameEl = document.getElementById("proj-name") as HTMLInputElement | null;
+        const urlEl = document.getElementById("proj-url") as HTMLInputElement | null;
+        if (titleEl) titleEl.textContent = "Edit Project";
+        if (submitBtn) submitBtn.textContent = "Update Project";
+        if (nameEl) nameEl.value = p.name || "";
+        if (urlEl) urlEl.value = p.base_url || "";
+        openProjectModal();
+      }
+      document.getElementById("open-project-modal")?.addEventListener("click", openProjectModal);
+      document.getElementById("close-project-modal")?.addEventListener("click", closeProjectModal);
+      document.getElementById("cancel-project-modal")?.addEventListener("click", closeProjectModal);
+      projModal?.addEventListener("click", (e) => {
+        if (e.target === projModal) closeProjectModal();
+      });
+
+      document.getElementById("project-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = (document.getElementById("proj-name") as HTMLInputElement).value;
+        const base_url = (document.getElementById("proj-url") as HTMLInputElement).value;
+        try {
+          if (editingProjectId) {
+            await updateProject(editingProjectId, { name, base_url });
+          } else {
+            await createProject({ name, base_url });
+          }
+          closeProjectModal();
+          loadProjects();
+          loadOverviewStats();
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Gagal menyimpan project");
+        }
+      });
+
+      let pollTimer: number | null = null;
+
+      let currentRunSteps: any[] = [];
+
+      function renderRunStepsList(cur: number, status: string) {
+        const listEl = document.getElementById("run-steps-list");
+        if (!listEl || currentRunSteps.length === 0) return;
+        const isDone = status === "passed" || status === "completed";
+        const isFailed = status === "failed";
+
+        listEl.innerHTML = currentRunSteps
+          .map((step, idx) => {
+            let icon = "○";
+            let cls = "text-ink/40";
+            if (isDone || idx < cur) {
+              icon = "✓";
+              cls = "text-emerald-600 font-medium";
+            } else if (idx === cur && isFailed) {
+              icon = "✕";
+              cls = "text-red-600 font-medium";
+            } else if (idx === cur) {
+              icon = "●";
+              cls = "text-brand font-medium";
+            }
+            const label = step.selector || step.path || (step.ms ? `${step.ms}ms` : "");
+            return `<div class="flex items-center justify-between rounded border border-line/60 px-3 py-1.5 text-xs ${cls}">
+              <span>${icon} Step ${idx + 1}: <code class="font-mono">${step.action}</code> ${label ? `— ${label}` : ""}</span>
+            </div>`;
+          })
+          .join("");
+      }
+
+      function updateRunCard(data: any, resetLog = false, prefix = "") {
+        const card = document.getElementById(`${prefix}run-status-card`);
+        const idEl = document.getElementById(`${prefix}run-id-text`);
+        const stepEl = document.getElementById(`${prefix}run-step-text`);
+        const pctEl = document.getElementById(`${prefix}run-pct-text`);
+        const badgeEl = document.getElementById(`${prefix}run-badge`);
+        const barEl = document.getElementById(`${prefix}run-progress-bar`);
+        const spinnerEl = document.getElementById(`${prefix}run-spinner`);
+        const logEl = document.getElementById(`${prefix}run-log`);
+
+        card?.classList.remove("hidden");
+        const runId = data.run_id || data.id || "-";
+        const status = data.status || "running";
+        const cur = Number(data.current_step ?? 0);
+        const total = Math.max(1, Number(data.total_steps ?? 1));
+        const isDone = status === "passed" || status === "completed";
+        const pct = isDone ? 100 : Math.max(8, Math.min(100, Math.round((cur / total) * 100)));
+
+        if (idEl) idEl.textContent = runId;
+        if (stepEl) stepEl.textContent = isDone ? `Selesai (${total} langkah)` : `Menjalankan step ${cur} dari ${total}`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (barEl) barEl.style.width = `${pct}%`;
+
+        if (spinnerEl) {
+          spinnerEl.className = isDone
+            ? "inline-block h-3 w-3 rounded-full bg-emerald-500"
+            : status === "failed"
+              ? "inline-block h-3 w-3 rounded-full bg-red-500"
+              : "inline-block h-3 w-3 animate-pulse rounded-full bg-brand";
+        }
+
+        if (badgeEl) {
+          badgeEl.textContent = status;
+          badgeEl.className = isDone
+            ? "rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold uppercase text-emerald-700"
+            : status === "failed"
+              ? "rounded-full bg-red-100 px-3 py-1 text-xs font-semibold uppercase text-red-700"
+              : "rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold uppercase text-brand";
+        }
+
+        if (logEl) {
+          if (resetLog) logEl.innerHTML = "";
+          const time = new Date().toLocaleTimeString("id-ID");
+          const line = document.createElement("div");
+          line.textContent = `[${time}] status=${status} • step=${cur}/${total}`;
+          logEl.appendChild(line);
+          if (data.error) {
+            const errLine = document.createElement("div");
+            errLine.className = "text-red-600";
+            errLine.textContent = `Error: ${data.error}`;
+            logEl.appendChild(errLine);
+          }
+          logEl.scrollTop = logEl.scrollHeight;
+        }
+        renderRunStepsList(cur, status);
+      }
+
+      async function startScenarioRun(scenarioId: string, prefix = "") {
+        if (!scenarioId) return;
+        if (pollTimer) clearInterval(pollTimer);
+        try {
+          const scenarios = (await listScenarios()) as any[];
+          const found = scenarios.find((s) => s.id === scenarioId);
+          currentRunSteps = Array.isArray(found?.steps) ? found.steps : [];
+
+          const res = (await triggerRun({ scenario_id: scenarioId })) as any;
+          updateRunCard(res, true, prefix);
+          const runId = res.run_id || res.id;
+          if (!runId) return;
+
+          let errCount = 0;
+          pollTimer = window.setInterval(async () => {
+            try {
+              const st = (await getRunStatus(runId)) as any;
+              errCount = 0;
+              updateRunCard(st, false, prefix);
+              if (st.status !== "running" && st.status !== "queued") {
+                if (pollTimer) clearInterval(pollTimer);
+                loadOverviewStats();
+              }
+            } catch {
+              errCount++;
+              if (errCount >= 5 && pollTimer) clearInterval(pollTimer);
+            }
+          }, 1500);
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Gagal menjalankan test");
+        }
+      }
+
+      document.getElementById("run-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const scenario_id = (document.getElementById("run-scenario-id") as HTMLSelectElement).value;
+        await startScenarioRun(scenario_id);
+      });
+
+      document.getElementById("sidebar-logout")?.addEventListener("click", () => {
+        clearAuth();
+        window.location.href = "/";
+      });
+
+      document.getElementById("refresh-overview")?.addEventListener("click", loadOverviewStats);
+      document.getElementById("refresh-projects")?.addEventListener("click", loadProjects);
+      document.getElementById("refresh-scenarios")?.addEventListener("click", loadScenarios);
+      document.getElementById("refresh-reports")?.addEventListener("click", loadReports);
+
+      checkBackend();
+      const user = getStoredUser();
+      if (getToken() && user) {
+        dashContent?.classList.remove("hidden");
+        const nameEl = document.getElementById("user-name");
+        const avatarEl = document.getElementById("user-avatar");
+        if (nameEl) nameEl.textContent = user.name;
+        if (avatarEl) avatarEl.textContent = user.name.slice(0, 2).toUpperCase();
+        loadOverviewStats();
+      } else {
+        dashUnauth?.classList.remove("hidden");
+      }
+    </script>
+  </body>
+</html>

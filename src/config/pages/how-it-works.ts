@@ -6,15 +6,15 @@ const [ideaStep, approveStep, shipStep] = homePage.howItWorks.steps;
 export const howItWorksPage = {
   meta: {
     title: "How it works",
-    description: "Vaxnori AI turns one paragraph into a roadmap, asks for approval, then ships the work in the background.",
+    description: "Browser Tester turns YAML/JSON scenarios into automated headless browser runs with live status and reports.",
   },
   hero: {
     mobileEyebrow: "How it works",
     accentInline: true,
-    title: "Turn your idea into action,",
-    accent: "automatically.",
-    description: "Vaxnori transforms simple ideas into structured plans, completed tasks, and real business progress.",
-    primaryCta: { label: "Try it for Free", href: "/pricing" },
+    title: "Turn test scenarios into",
+    accent: "automated runs.",
+    description: "Create a project, define your browser steps in YAML or JSON, trigger a run, and inspect screenshots and reports.",
+    primaryCta: { label: "Login", href: "#login" },
     secondaryCta: { label: "Watch a Demo", href: "#video" },
   },
   video: {

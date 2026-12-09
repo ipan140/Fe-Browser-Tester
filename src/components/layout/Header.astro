@@ -15,14 +15,285 @@ import NavLinks from "./NavLinks.astro";
       </div>
       <NavLinks links={siteConfig.nav.main} />
     </nav>
-    <div class="flex items-center border-l border-line pr-1.5 pl-5">
-      <Button href={siteConfig.cta.href}>{siteConfig.cta.label}</Button>
+    <div class="flex items-center gap-3 border-l border-line pr-1.5 pl-5">
+      <button
+        id="nav-login-btn"
+        type="button"
+        class="inline-flex items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+      >
+        Login
+      </button>
+      <div id="nav-user-menu" class="hidden items-center gap-3">
+        <a href="/dashboard" id="nav-user-name" class="text-sm font-medium text-ink hover:text-brand"></a>
+        <button
+          id="nav-logout-btn"
+          type="button"
+          class="text-xs font-medium text-ink/60 hover:text-red-600"
+        >
+          Logout
+        </button>
+      </div>
     </div>
   </div>
 
   <!-- Mobile and tablet -->
   <div class="flex h-11 items-center justify-between px-4 sm:px-6 lg:hidden">
     <Logo showName size="xs" />
-    <MobileMenu links={siteConfig.nav.mobile} />
+    <div class="flex items-center gap-3">
+      <button
+        id="mobile-login-btn"
+        type="button"
+        class="text-sm font-medium text-ink transition hover:text-brand"
+      >
+        Login
+      </button>
+      <MobileMenu links={siteConfig.nav.mobile} />
+    </div>
   </div>
 </header>
+
+<!-- Login / Register Modal -->
+<div
+  id="auth-modal"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="auth-modal-title"
+>
+  <div class="relative w-full max-w-md rounded-card border border-line bg-surface p-6 text-ink shadow-xl">
+    <button
+      id="auth-modal-close"
+      type="button"
+      aria-label="Tutup modal"
+      class="absolute top-4 right-4 rounded-lg p-1.5 text-ink/60 hover:bg-ink/5 hover:text-ink"
+    >
+      ✕
+    </button>
+
+    <div class="mb-5">
+      <span class="inline-block rounded bg-brand/10 px-2 py-0.5 font-mono text-xs text-brand">
+        browser_tester
+      </span>
+      <h2 id="auth-modal-title" class="mt-2 font-heading-flex text-xl font-semibold text-ink">
+        Masuk ke Akun
+      </h2>
+    </div>
+
+    <!-- Tabs -->
+    <div class="mb-5 grid grid-cols-2 rounded-lg border border-line bg-ink/5 p-1 text-sm">
+      <button
+        id="tab-login"
+        type="button"
+        class="rounded-md bg-surface py-1.5 font-medium text-ink shadow-sm transition"
+      >
+        Login
+      </button>
+      <button
+        id="tab-register"
+        type="button"
+        class="rounded-md py-1.5 font-medium text-ink/60 transition hover:text-ink"
+      >
+        Register
+      </button>
+    </div>
+
+    <p id="modal-auth-error" class="mb-4 hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600"></p>
+
+    <!-- Login Form -->
+    <form id="modal-login-form" class="space-y-4">
+      <div>
+        <label for="modal-login-email" class="block text-sm font-medium text-ink">Email</label>
+        <input
+          id="modal-login-email"
+          type="email"
+          required
+          placeholder="you@example.com"
+          class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder-ink/40 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+        />
+      </div>
+      <div>
+        <label for="modal-login-password" class="block text-sm font-medium text-ink">Password</label>
+        <input
+          id="modal-login-password"
+          type="password"
+          required
+          placeholder="••••••••"
+          class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder-ink/40 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+        />
+      </div>
+      <button
+        type="submit"
+        class="w-full rounded-lg bg-brand px-4 py-2.5 font-medium text-white transition hover:opacity-90"
+      >
+        Login
+      </button>
+      <a
+        href="http://localhost:3000/api/v1/auth/google"
+        class="block w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-center text-sm font-medium text-ink transition hover:bg-ink/5"
+      >
+        Login dengan Google
+      </a>
+    </form>
+
+    <!-- Register Form -->
+    <form id="modal-register-form" class="hidden space-y-4">
+      <div>
+        <label for="modal-reg-name" class="block text-sm font-medium text-ink">Name</label>
+        <input
+          id="modal-reg-name"
+          type="text"
+          required
+          placeholder="Nama Anda"
+          class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder-ink/40 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+        />
+      </div>
+      <div>
+        <label for="modal-reg-email" class="block text-sm font-medium text-ink">Email</label>
+        <input
+          id="modal-reg-email"
+          type="email"
+          required
+          placeholder="you@example.com"
+          class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder-ink/40 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+        />
+      </div>
+      <div>
+        <label for="modal-reg-password" class="block text-sm font-medium text-ink">Password</label>
+        <input
+          id="modal-reg-password"
+          type="password"
+          required
+          placeholder="••••••••"
+          class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder-ink/40 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+        />
+      </div>
+      <button
+        type="submit"
+        class="w-full rounded-lg bg-brand px-4 py-2.5 font-medium text-white transition hover:opacity-90"
+      >
+        Register
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+  import { clearAuth, getStoredUser, getToken, login, register } from "@/lib/api";
+
+  const modal = document.getElementById("auth-modal");
+  const navLoginBtn = document.getElementById("nav-login-btn");
+  const mobileLoginBtn = document.getElementById("mobile-login-btn");
+  const navUserMenu = document.getElementById("nav-user-menu");
+  const navUserName = document.getElementById("nav-user-name");
+  const navLogoutBtn = document.getElementById("nav-logout-btn");
+  const closeBtn = document.getElementById("auth-modal-close");
+
+  const tabLogin = document.getElementById("tab-login");
+  const tabRegister = document.getElementById("tab-register");
+  const loginForm = document.getElementById("modal-login-form");
+  const registerForm = document.getElementById("modal-register-form");
+  const errorEl = document.getElementById("modal-auth-error");
+
+  function openModal() {
+    modal?.classList.remove("hidden");
+    modal?.classList.add("flex");
+  }
+
+  function closeModal() {
+    modal?.classList.add("hidden");
+    modal?.classList.remove("flex");
+    if (errorEl) {
+      errorEl.textContent = "";
+      errorEl.classList.add("hidden");
+    }
+  }
+
+  function showError(msg: string) {
+    if (!errorEl) return;
+    errorEl.textContent = msg;
+    errorEl.classList.remove("hidden");
+  }
+
+  function updateNavAuth() {
+    const token = getToken();
+    const user = getStoredUser();
+    if (token && user) {
+      if (navLoginBtn) navLoginBtn.style.display = "none";
+      if (mobileLoginBtn) mobileLoginBtn.style.display = "none";
+      navUserMenu?.classList.remove("hidden");
+      navUserMenu?.classList.add("flex");
+      if (navUserName) navUserName.textContent = user.name;
+    } else {
+      if (navLoginBtn) navLoginBtn.style.display = "";
+      if (mobileLoginBtn) mobileLoginBtn.style.display = "";
+      navUserMenu?.classList.add("hidden");
+      navUserMenu?.classList.remove("flex");
+    }
+  }
+
+  navLoginBtn?.addEventListener("click", openModal);
+  mobileLoginBtn?.addEventListener("click", openModal);
+  document.querySelectorAll('a[href="#login"]').forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      openModal();
+    });
+  });
+  closeBtn?.addEventListener("click", closeModal);
+  modal?.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  tabLogin?.addEventListener("click", () => {
+    tabLogin.className = "rounded-md bg-surface py-1.5 font-medium text-ink shadow-sm transition";
+    if (tabRegister) tabRegister.className = "rounded-md py-1.5 font-medium text-ink/60 transition hover:text-ink";
+    loginForm?.classList.remove("hidden");
+    registerForm?.classList.add("hidden");
+  });
+
+  tabRegister?.addEventListener("click", () => {
+    tabRegister.className = "rounded-md bg-surface py-1.5 font-medium text-ink shadow-sm transition";
+    if (tabLogin) tabLogin.className = "rounded-md py-1.5 font-medium text-ink/60 transition hover:text-ink";
+    registerForm?.classList.remove("hidden");
+    loginForm?.classList.add("hidden");
+  });
+
+  loginForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = (document.getElementById("modal-login-email") as HTMLInputElement).value;
+    const password = (document.getElementById("modal-login-password") as HTMLInputElement).value;
+    try {
+      await login(email, password);
+      updateNavAuth();
+      closeModal();
+      window.location.href = "/dashboard";
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Login gagal");
+    }
+  });
+
+  registerForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = (document.getElementById("modal-reg-name") as HTMLInputElement).value;
+    const email = (document.getElementById("modal-reg-email") as HTMLInputElement).value;
+    const password = (document.getElementById("modal-reg-password") as HTMLInputElement).value;
+    try {
+      await register(name, email, password);
+      updateNavAuth();
+      closeModal();
+      window.location.href = "/dashboard";
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Register gagal");
+    }
+  });
+
+  navLogoutBtn?.addEventListener("click", () => {
+    clearAuth();
+    updateNavAuth();
+    if (window.location.pathname === "/dashboard") {
+      window.location.reload();
+    }
+  });
+
+  updateNavAuth();
+</script>

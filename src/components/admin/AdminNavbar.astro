@@ -1,0 +1,110 @@
+---
+---
+
+<header class="flex h-16 items-center justify-between border-b border-line bg-surface px-6">
+  <div
+    id="be-status"
+    class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-medium text-ink/80"
+  >
+    <span
+      id="be-dot"
+      class="inline-block rounded-full"
+      style="width: 8px; height: 8px; background-color: #10b981;"
+    ></span>
+    <span id="be-status-text">Memeriksa koneksi BE...</span>
+  </div>
+
+  <!-- User Profile Dropdown -->
+  <div class="relative">
+    <button
+      id="user-menu-btn"
+      type="button"
+      class="flex min-w-[160px] items-center justify-between gap-3 rounded-full border border-line bg-surface py-1.5 pr-4 pl-2 transition hover:bg-ink/5"
+    >
+      <div
+        id="user-avatar"
+        class="flex shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white"
+        style="width: 34px; height: 34px;"
+      >
+        U
+      </div>
+      <div class="text-left leading-tight">
+        <p class="text-[11px] text-ink/50">Hi,</p>
+        <p id="user-name" class="text-xs font-semibold text-ink">Guest</p>
+      </div>
+      <span class="text-xs text-ink/50">▾</span>
+    </button>
+
+    <div
+      id="user-dropdown"
+      class="absolute right-0 z-50 mt-2 hidden w-60 rounded-card border border-line bg-surface shadow-lg"
+    >
+      <div class="flex items-center gap-3 border-b border-line p-4">
+        <div
+          id="dropdown-avatar"
+          class="flex shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white"
+          style="width: 38px; height: 38px;"
+        >
+          U
+        </div>
+        <div class="min-w-0">
+          <p id="dropdown-name" class="truncate text-sm font-semibold text-ink">Guest</p>
+          <p id="dropdown-email" class="truncate text-xs text-ink/60">-</p>
+        </div>
+      </div>
+
+      <div class="p-1.5">
+        <a
+          href="/"
+          class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink transition hover:bg-ink/5"
+        >
+          <span>←</span>
+          <span>Kembali ke Home</span>
+        </a>
+        <button
+          id="navbar-logout"
+          type="button"
+          class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-red-600 transition hover:bg-red-50"
+        >
+          <span>↪</span>
+          <span>Sign out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { clearAuth, getStoredUser } from "../../lib/api";
+
+  const menuBtn = document.getElementById("user-menu-btn");
+  const dropdown = document.getElementById("user-dropdown");
+  const logoutBtn = document.getElementById("navbar-logout");
+
+  const user = getStoredUser();
+  if (user) {
+    const initials = user.name.slice(0, 2).toUpperCase();
+    const dAvatar = document.getElementById("dropdown-avatar");
+    const dName = document.getElementById("dropdown-name");
+    const dEmail = document.getElementById("dropdown-email");
+    if (dAvatar) dAvatar.textContent = initials;
+    if (dName) dName.textContent = user.name;
+    if (dEmail) dEmail.textContent = user.email;
+  }
+
+  menuBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    dropdown?.classList.toggle("hidden");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!dropdown?.contains(e.target as Node) && !menuBtn?.contains(e.target as Node)) {
+      dropdown?.classList.add("hidden");
+    }
+  });
+
+  logoutBtn?.addEventListener("click", () => {
+    clearAuth();
+    window.location.href = "/";
+  });
+</script>
