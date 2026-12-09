@@ -18,7 +18,7 @@ import "../styles/global.css";
       <AdminSidebar />
 
       <!-- Main Area -->
-      <div class="flex flex-1 flex-col">
+      <div class="flex min-w-0 flex-1 flex-col">
         <AdminNavbar />
 
         <!-- Content -->
@@ -43,29 +43,48 @@ import "../styles/global.css";
 
               <!-- Stat Cards -->
               <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="rounded-card border border-line bg-surface p-5">
-                  <p class="text-xs font-medium uppercase tracking-wider text-ink/50">Projects</p>
-                  <p id="stat-projects" class="mt-2 text-3xl font-bold text-ink">0</p>
+                <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Projects</p>
+                    <span class="rounded-lg bg-blue-50 p-2 text-blue-600"><i data-lucide="folder-kanban" class="h-4 w-4"></i></span>
+                  </div>
+                  <p id="stat-projects" class="mt-3 text-3xl font-bold text-ink">0</p>
                 </div>
-                <div class="rounded-card border border-line bg-surface p-5">
-                  <p class="text-xs font-medium uppercase tracking-wider text-ink/50">Scenarios</p>
-                  <p id="stat-scenarios" class="mt-2 text-3xl font-bold text-ink">0</p>
+                <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-purple-300 hover:shadow-md">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Scenarios</p>
+                    <span class="rounded-lg bg-purple-50 p-2 text-purple-600"><i data-lucide="layers" class="h-4 w-4"></i></span>
+                  </div>
+                  <p id="stat-scenarios" class="mt-3 text-3xl font-bold text-ink">0</p>
                 </div>
-                <div class="rounded-card border border-line bg-surface p-5">
-                  <p class="text-xs font-medium uppercase tracking-wider text-ink/50">Reports</p>
-                  <p id="stat-reports" class="mt-2 text-3xl font-bold text-ink">0</p>
+                <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Reports</p>
+                    <span class="rounded-lg bg-brand/10 p-2 text-brand"><i data-lucide="file-bar-chart" class="h-4 w-4"></i></span>
+                  </div>
+                  <p id="stat-reports" class="mt-3 text-3xl font-bold text-ink">0</p>
                 </div>
-                <div class="rounded-card border border-line bg-surface p-5">
-                  <p class="text-xs font-medium uppercase tracking-wider text-ink/50">Backend</p>
-                  <p id="stat-be" class="mt-2 text-lg font-semibold text-emerald-600">Checking...</p>
+                <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Backend</p>
+                    <span class="rounded-lg bg-emerald-50 p-2 text-emerald-600"><i data-lucide="activity" class="h-4 w-4"></i></span>
+                  </div>
+                  <p id="stat-be" class="mt-3 text-lg font-semibold text-emerald-600">Checking...</p>
                 </div>
               </div>
 
               <!-- ApexCharts Summary -->
-              <div class="rounded-card border border-line bg-surface p-6">
-                <h2 class="font-heading-flex text-lg font-semibold text-ink">Statistik Testing</h2>
-                <p class="text-xs text-ink/60">Ringkasan jumlah Projects, Scenarios, dan Reports</p>
-                <div id="overview-chart" class="mt-4"></div>
+              <div class="grid gap-6 lg:grid-cols-2">
+                <div class="rounded-card border border-line bg-surface p-6">
+                  <h2 class="font-heading-flex text-lg font-semibold text-ink">Statistik Testing</h2>
+                  <p class="text-xs text-ink/60">Ringkasan jumlah Projects, Scenarios, dan Reports</p>
+                  <div id="overview-chart" class="mt-4"></div>
+                </div>
+                <div class="rounded-card border border-line bg-surface p-6">
+                  <h2 class="font-heading-flex text-lg font-semibold text-ink">Pass Rate &amp; Status Reports</h2>
+                  <p class="text-xs text-ink/60">Perbandingan hasil Passed vs Failed</p>
+                  <div id="passrate-chart" class="mt-4"></div>
+                </div>
               </div>
 
               <!-- Overview Table -->
@@ -160,6 +179,15 @@ import "../styles/global.css";
                       class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
                     />
                   </div>
+                  <div>
+                    <label for="proj-env" class="block text-sm font-medium text-ink">Environment Variables (JSON)</label>
+                    <textarea
+                      id="proj-env"
+                      rows="3"
+                      class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none focus:ring-1 focus:ring-brand"
+                      set:text={'{\n  "USER_LOGIN": "",\n  "PASS_LOGIN": ""\n}'}
+                    ></textarea>
+                  </div>
                   <div class="flex justify-end gap-3 pt-2">
                     <button
                       id="cancel-project-modal"
@@ -249,6 +277,18 @@ import "../styles/global.css";
                     </div>
                   </div>
                   <div>
+                    <label for="scen-schedule" class="block text-sm font-medium text-ink">Jadwal Otomatis</label>
+                    <select
+                      id="scen-schedule"
+                      class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                    >
+                      <option value="">Manual (Tidak dijadwalkan)</option>
+                      <option value="3600000">Setiap 1 Jam</option>
+                      <option value="21600000">Setiap 6 Jam</option>
+                      <option value="86400000">Setiap 24 Jam (Harian)</option>
+                    </select>
+                  </div>
+                  <div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <label for="scen-steps" class="block text-sm font-medium text-ink">Steps (JSON)</label>
                       <div class="flex flex-wrap gap-1.5">
@@ -257,7 +297,24 @@ import "../styles/global.css";
                         <button type="button" data-tpl="fill" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Fill</button>
                         <button type="button" data-tpl="assert" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Assert</button>
                         <button type="button" data-tpl="wait" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Wait</button>
+                        <button type="button" data-tpl="check_errors" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Check Errors</button>
                       </div>
+                    </div>
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                      <button
+                        id="download-csv-template"
+                        type="button"
+                        class="rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink/80 hover:bg-ink/5"
+                      >
+                        ↓ Template Excel (CSV)
+                      </button>
+                      <label
+                        for="import-scen-file"
+                        class="cursor-pointer rounded-md border border-brand/40 bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand/20"
+                      >
+                        ↑ Import JSON / CSV
+                      </label>
+                      <input id="import-scen-file" type="file" accept=".json,.csv" class="hidden" />
                     </div>
                     <textarea
                       id="scen-steps"
@@ -369,6 +426,38 @@ import "../styles/global.css";
 
             <!-- Reports Panel -->
             <div id="panel-reports" class="dash-panel hidden space-y-6">
+              <!-- Reports Summary Cards -->
+              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Total Reports</p>
+                    <span class="rounded-lg bg-blue-50 p-2 text-blue-600"><i data-lucide="file-text" class="h-4 w-4"></i></span>
+                  </div>
+                  <p id="rep-stat-total" class="mt-3 text-3xl font-bold text-ink">0</p>
+                </div>
+                <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Passed</p>
+                    <span class="rounded-lg bg-emerald-50 p-2 text-emerald-600"><i data-lucide="check-circle-2" class="h-4 w-4"></i></span>
+                  </div>
+                  <p id="rep-stat-passed" class="mt-3 text-3xl font-bold text-emerald-600">0</p>
+                </div>
+                <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-md">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Failed</p>
+                    <span class="rounded-lg bg-red-50 p-2 text-red-600"><i data-lucide="x-circle" class="h-4 w-4"></i></span>
+                  </div>
+                  <p id="rep-stat-failed" class="mt-3 text-3xl font-bold text-red-600">0</p>
+                </div>
+                <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Projects</p>
+                    <span class="rounded-lg bg-brand/10 p-2 text-brand"><i data-lucide="folder-kanban" class="h-4 w-4"></i></span>
+                  </div>
+                  <p id="rep-stat-projects" class="mt-3 text-3xl font-bold text-ink">0</p>
+                </div>
+              </div>
+
               <div class="rounded-card border border-line bg-surface p-6">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -376,11 +465,25 @@ import "../styles/global.css";
                     <p class="text-xs text-ink/60">Riwayat hasil pengujian berdasarkan project & scenario.</p>
                   </div>
                   <div class="flex flex-wrap items-center gap-3">
+                    <input
+                      id="report-project-search"
+                      type="search"
+                      placeholder="Cari project / scenario..."
+                      class="w-48 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder-ink/40 focus:border-brand focus:outline-none"
+                    />
                     <select
                       id="report-project-filter"
-                      class="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+                      class="max-h-48 overflow-y-auto rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
                     >
                       <option value="">Semua Project</option>
+                    </select>
+                    <select
+                      id="report-status-filter"
+                      class="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+                    >
+                      <option value="">Semua Status</option>
+                      <option value="passed">Passed</option>
+                      <option value="failed">Failed</option>
                     </select>
                     <button id="refresh-reports" type="button" class="text-sm font-medium text-brand hover:underline">
                       Refresh
@@ -402,6 +505,7 @@ import "../styles/global.css";
         deleteProject,
         deleteScenario,
         fetchReportMarkdown,
+        getReport,
         getRunStatus,
         getStoredUser,
         getToken,
@@ -447,6 +551,27 @@ import "../styles/global.css";
       }
 
       let overviewChart: any = null;
+      let passrateChart: any = null;
+
+      function renderPassrateChart(passed: number, failed: number) {
+        const el = document.getElementById("passrate-chart");
+        const ApexChartsLib = (window as any).ApexCharts;
+        if (!el || !ApexChartsLib) return;
+        const options = {
+          chart: { type: "donut", height: 260 },
+          series: [passed, failed],
+          labels: ["Passed", "Failed"],
+          colors: ["#10b981", "#ef4444"],
+          legend: { position: "bottom" },
+          dataLabels: { enabled: true },
+        };
+        if (passrateChart) {
+          passrateChart.updateOptions(options);
+        } else {
+          passrateChart = new ApexChartsLib(el, options);
+          passrateChart.render();
+        }
+      }
 
       function renderOverviewChart(projCount: number, scenCount: number, repCount: number) {
         const chartEl = document.getElementById("overview-chart");
@@ -457,8 +582,9 @@ import "../styles/global.css";
           chart: { type: "bar", height: 260, toolbar: { show: false } },
           series: [{ name: "Total", data: [projCount, scenCount, repCount] }],
           xaxis: { categories: ["Projects", "Scenarios", "Reports"] },
-          colors: ["#ff4d24"],
-          plotOptions: { bar: { borderRadius: 6, columnWidth: "40%" } },
+          colors: ["#3b82f6", "#8b5cf6", "#ff4d24"],
+          plotOptions: { bar: { borderRadius: 6, columnWidth: "40%", distributed: true } },
+          legend: { show: false },
           dataLabels: { enabled: true },
         };
 
@@ -485,6 +611,10 @@ import "../styles/global.css";
           if (sr) sr.textContent = String(reports.length);
 
           renderOverviewChart(projects.length, scenarios.length, reports.length);
+          const repList = reports as any[];
+          const passedCnt = repList.filter((r) => r.status === "passed" || r.status === "completed").length;
+          const failedCnt = repList.filter((r) => r.status === "failed").length;
+          renderPassrateChart(passedCnt, failedCnt);
 
           const tbody = document.getElementById("overview-table-body");
           if (tbody) {
@@ -673,6 +803,40 @@ import "../styles/global.css";
             editBtn.innerHTML = `<i data-lucide="pencil" class="h-4 w-4"></i>`;
             editBtn.addEventListener("click", () => startEditScenario(s));
 
+            const cloneBtn = document.createElement("button");
+            cloneBtn.type = "button";
+            cloneBtn.title = "Duplikat Scenario";
+            cloneBtn.className = "rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition";
+            cloneBtn.innerHTML = `<i data-lucide="copy" class="h-4 w-4"></i>`;
+            cloneBtn.addEventListener("click", async () => {
+              try {
+                await createScenario({
+                  project_id: s.project_id,
+                  name: `${s.name || "Scenario"} (Copy)`,
+                  steps: s.steps || [],
+                });
+                loadScenarios();
+                loadOverviewStats();
+              } catch (err) {
+                showError(err instanceof Error ? err.message : "Gagal menduplikat scenario");
+              }
+            });
+
+            const exportBtn = document.createElement("button");
+            exportBtn.type = "button";
+            exportBtn.title = "Export JSON";
+            exportBtn.className = "rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition";
+            exportBtn.innerHTML = `<i data-lucide="download" class="h-4 w-4"></i>`;
+            exportBtn.addEventListener("click", () => {
+              const blob = new Blob([JSON.stringify(s.steps || [], null, 2)], {
+                type: "application/json;charset=utf-8",
+              });
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = `${(s.name || "scenario").replace(/\s+/g, "-").toLowerCase()}.json`;
+              a.click();
+            });
+
             const runBtn = document.createElement("button");
             runBtn.type = "button";
             runBtn.title = "Run Test";
@@ -716,7 +880,7 @@ import "../styles/global.css";
               );
             });
 
-            actions.append(infoBtn, editBtn, runBtn, delBtn);
+            actions.append(infoBtn, editBtn, cloneBtn, exportBtn, runBtn, delBtn);
             actionTd.appendChild(actions);
             tbody.appendChild(tr);
           }
@@ -738,12 +902,43 @@ import "../styles/global.css";
         if (!el) return;
 
         const projFilter = filterSel?.value || "";
-        const filtered = projFilter
-          ? allReportsCache.filter((r) => {
-              const scen = reportScenarioMap.get(r.scenario_id);
-              return scen?.projectId === projFilter;
-            })
-          : allReportsCache;
+        const statusFilter =
+          (document.getElementById("report-status-filter") as HTMLSelectElement | null)?.value || "";
+        const searchQ = (
+          (document.getElementById("report-project-search") as HTMLInputElement | null)?.value || ""
+        )
+          .trim()
+          .toLowerCase();
+
+        const filtered = allReportsCache.filter((r) => {
+          const scen = reportScenarioMap.get(r.scenario_id);
+          if (projFilter && scen?.projectId !== projFilter) return false;
+          if (statusFilter) {
+            const st = r.status === "completed" ? "passed" : r.status;
+            if (st !== statusFilter) return false;
+          }
+          if (searchQ) {
+            const projName = (scen ? reportProjectMap.get(scen.projectId) || "" : "").toLowerCase();
+            const scenName = (scen?.name || "").toLowerCase();
+            if (!projName.includes(searchQ) && !scenName.includes(searchQ)) return false;
+          }
+          return true;
+        });
+
+        const passedCount = filtered.filter((r) => r.status === "passed" || r.status === "completed").length;
+        const failedCount = filtered.filter((r) => r.status === "failed").length;
+        const distinctProjects = new Set(
+          filtered.map((r) => reportScenarioMap.get(r.scenario_id)?.projectId).filter(Boolean),
+        ).size;
+
+        const rt = document.getElementById("rep-stat-total");
+        const rp = document.getElementById("rep-stat-passed");
+        const rf = document.getElementById("rep-stat-failed");
+        const rj = document.getElementById("rep-stat-projects");
+        if (rt) rt.textContent = String(filtered.length);
+        if (rp) rp.textContent = String(passedCount);
+        if (rf) rf.textContent = String(failedCount);
+        if (rj) rj.textContent = String(distinctProjects);
 
         if (filtered.length === 0) {
           el.textContent = "Belum ada report untuk filter ini.";
@@ -787,14 +982,24 @@ import "../styles/global.css";
                     return `
                       <tr class="hover:bg-ink/5 transition">
                         <td class="border-r border-line px-4 py-3">
-                          <button
-                            type="button"
-                            data-md-id="${id}"
-                            title="Buka Report Markdown"
-                            class="btn-md-report rounded p-1.5 text-brand hover:bg-brand/10 transition"
-                          >
-                            <i data-lucide="file-text" class="h-4 w-4"></i>
-                          </button>
+                          <div class="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              data-detail-id="${id}"
+                              title="Lihat Detail &amp; Screenshot"
+                              class="btn-detail-report rounded p-1.5 text-ink/70 hover:bg-ink/10 hover:text-ink transition"
+                            >
+                              <i data-lucide="eye" class="h-4 w-4"></i>
+                            </button>
+                            <button
+                              type="button"
+                              data-md-id="${id}"
+                              title="Buka Report Markdown"
+                              class="btn-md-report rounded p-1.5 text-brand hover:bg-brand/10 transition"
+                            >
+                              <i data-lucide="file-text" class="h-4 w-4"></i>
+                            </button>
+                          </div>
                         </td>
                         <td class="border-r border-line px-4 py-3 font-medium text-ink">${projName}</td>
                         <td class="border-r border-line px-4 py-3 text-ink/80">${scenName}</td>
@@ -830,6 +1035,40 @@ import "../styles/global.css";
             reportPage++;
             renderReportsTable();
           }
+        });
+
+        el.querySelectorAll(".btn-detail-report").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = (btn as HTMLElement).dataset.detailId;
+            if (!id) return;
+            try {
+              const rep = (await getReport(id)) as any;
+              const steps = Array.isArray(rep.steps) ? rep.steps : [];
+              const errHtml = rep.error_message
+                ? `<div class="rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700"><strong>Error:</strong> ${rep.error_message}</div>`
+                : "";
+              const stepsHtml = steps.length
+                ? steps
+                    .map(
+                      (st: any) => `
+                  <div class="rounded border border-line p-2 text-xs">
+                    <div class="flex items-center justify-between">
+                      <span><strong>#${st.step_index ?? ""} ${st.action}</strong> (${st.duration_ms ?? 0} ms)</span>
+                      <span class="${st.status === "passed" ? "text-emerald-600" : "text-red-600"} font-semibold">${st.status}</span>
+                    </div>
+                    ${st.screenshot_path ? `<img src="http://localhost:3000/artifacts/${st.screenshot_path.replace(/^\/+/, "")}" alt="Screenshot" class="mt-2 max-h-48 rounded border border-line object-contain" />` : ""}
+                  </div>`,
+                    )
+                    .join("")
+                : `<p class="text-xs text-ink/60">Tidak ada detail step.</p>`;
+              showInfoModal(
+                `Detail Report: ${id.slice(0, 8)}...`,
+                `<div class="space-y-3 max-h-[60vh] overflow-y-auto">${errHtml}${stepsHtml}</div>`,
+              );
+            } catch (err) {
+              showError(err instanceof Error ? err.message : "Gagal memuat detail report");
+            }
+          });
         });
 
         el.querySelectorAll(".btn-md-report").forEach((btn) => {
@@ -907,6 +1146,16 @@ import "../styles/global.css";
         renderReportsTable();
       });
 
+      document.getElementById("report-status-filter")?.addEventListener("change", () => {
+        reportPage = 1;
+        renderReportsTable();
+      });
+
+      document.getElementById("report-project-search")?.addEventListener("input", () => {
+        reportPage = 1;
+        renderReportsTable();
+      });
+
       async function populateScenarioSelect() {
         const sel = document.getElementById("run-scenario-id") as HTMLSelectElement | null;
         if (!sel) return;
@@ -952,6 +1201,7 @@ import "../styles/global.css";
         fill: { action: "fill", selector: "input[name='email']", value: "user@example.com" },
         assert: { action: "assert_text", selector: "h1", text: "Welcome" },
         wait: { action: "wait", ms: 2000 },
+        check_errors: { action: "check_errors" },
       };
 
       document.querySelectorAll(".scen-tpl").forEach((btn) => {
@@ -1020,15 +1270,75 @@ import "../styles/global.css";
         if (e.target === scenModal) closeScenarioModal();
       });
 
+      document.getElementById("download-csv-template")?.addEventListener("click", () => {
+        const csv = [
+          "action,path,selector,value,expected,ms",
+          "goto,/login,,,,",
+          "fill,,input:not([type='password']),07370,,",
+          "fill,,input[type='password'],admincebes,,",
+          "click,,button[type='submit'],,,",
+          "wait,,,,,2000",
+        ].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "scenario-template.csv";
+        a.click();
+      });
+
+      document.getElementById("import-scen-file")?.addEventListener("change", (e) => {
+        const input = e.target as HTMLInputElement;
+        const file = input.files?.[0];
+        if (!file) return;
+        const ta = document.getElementById("scen-steps") as HTMLTextAreaElement | null;
+        if (!ta) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || "").trim();
+          try {
+            if (file.name.toLowerCase().endsWith(".json")) {
+              const parsed = JSON.parse(text);
+              ta.value = JSON.stringify(parsed, null, 2);
+            } else {
+              const lines = text.split(/\r?\n/).filter((l) => l.trim());
+              if (lines.length < 2) throw new Error("File CSV kosong");
+              const headers = lines[0].split(",").map((h) => h.trim());
+              const steps = lines.slice(1).map((line) => {
+                const cols = line.split(",");
+                const obj: Record<string, any> = {};
+                headers.forEach((h, i) => {
+                  const val = (cols[i] || "").trim();
+                  if (!val) return;
+                  obj[h] = h === "ms" ? Number(val) : val;
+                });
+                return obj;
+              });
+              ta.value = JSON.stringify(steps, null, 2);
+            }
+          } catch (err) {
+            showError(err instanceof Error ? err.message : "Format file import tidak valid");
+          }
+          input.value = "";
+        };
+        reader.readAsText(file);
+      });
+
       document.getElementById("scenario-form")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const project_id = (document.getElementById("scen-project-id") as HTMLSelectElement).value;
         const name = (document.getElementById("scen-name") as HTMLInputElement).value;
         const stepsRaw = (document.getElementById("scen-steps") as HTMLTextAreaElement).value;
+        const schedVal = (document.getElementById("scen-schedule") as HTMLSelectElement | null)?.value || "";
         try {
           const steps = JSON.parse(stepsRaw);
           if (editingScenarioId) {
             await updateScenario(editingScenarioId, { project_id, name, steps });
+            if (schedVal) {
+              localStorage.setItem(`scen_sched_${editingScenarioId}`, schedVal);
+            } else {
+              localStorage.removeItem(`scen_sched_${editingScenarioId}`);
+            }
           } else {
             await createScenario({ project_id, name, steps });
           }
@@ -1062,10 +1372,12 @@ import "../styles/global.css";
         const submitBtn = document.getElementById("proj-submit-btn");
         const nameEl = document.getElementById("proj-name") as HTMLInputElement | null;
         const urlEl = document.getElementById("proj-url") as HTMLInputElement | null;
+        const envEl = document.getElementById("proj-env") as HTMLTextAreaElement | null;
         if (titleEl) titleEl.textContent = "Edit Project";
         if (submitBtn) submitBtn.textContent = "Update Project";
         if (nameEl) nameEl.value = p.name || "";
         if (urlEl) urlEl.value = p.base_url || "";
+        if (envEl) envEl.value = JSON.stringify(p.env_vars || {}, null, 2);
         openProjectModal();
       }
       document.getElementById("open-project-modal")?.addEventListener("click", openProjectModal);
@@ -1079,11 +1391,13 @@ import "../styles/global.css";
         e.preventDefault();
         const name = (document.getElementById("proj-name") as HTMLInputElement).value;
         const base_url = (document.getElementById("proj-url") as HTMLInputElement).value;
+        const envRaw = (document.getElementById("proj-env") as HTMLTextAreaElement | null)?.value || "{}";
         try {
+          const env_vars = JSON.parse(envRaw);
           if (editingProjectId) {
-            await updateProject(editingProjectId, { name, base_url });
+            await updateProject(editingProjectId, { name, base_url, env_vars });
           } else {
-            await createProject({ name, base_url });
+            await createProject({ name, base_url, env_vars });
           }
           closeProjectModal();
           loadProjects();
@@ -1204,10 +1518,31 @@ import "../styles/global.css";
               if (st.status !== "running" && st.status !== "queued") {
                 if (pollTimer) clearInterval(pollTimer);
                 loadOverviewStats();
+                return;
               }
             } catch {
               errCount++;
-              if (errCount >= 5 && pollTimer) clearInterval(pollTimer);
+            }
+
+            try {
+              const rep = (await getReport(runId)) as any;
+              if (rep && rep.status && rep.status !== "running" && rep.status !== "queued") {
+                updateRunCard(
+                  {
+                    run_id: runId,
+                    status: rep.status,
+                    current_step: currentRunSteps.length,
+                    total_steps: currentRunSteps.length,
+                    error: rep.error_message,
+                  },
+                  false,
+                  prefix,
+                );
+                if (pollTimer) clearInterval(pollTimer);
+                loadOverviewStats();
+              }
+            } catch {
+              if (errCount >= 10 && pollTimer) clearInterval(pollTimer);
             }
           }, 1500);
         } catch (err) {

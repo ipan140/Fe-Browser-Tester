@@ -1,0 +1,173 @@
+---
+import AdminNavbar from "../components/admin/AdminNavbar.astro";
+import AdminSidebar from "../components/admin/AdminSidebar.astro";
+import "../styles/global.css";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profil Saya — Browser Tester</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body class="m-0 overflow-x-hidden bg-ink/5 p-0 text-ink antialiased">
+    <div class="flex min-h-screen">
+      <AdminSidebar />
+
+      <div class="flex min-w-0 flex-1 flex-col">
+        <AdminNavbar />
+
+        <main class="flex-1 p-6">
+          <div class="mx-auto max-w-lg rounded-card border border-line bg-surface p-8 shadow-sm">
+            <div class="flex flex-col items-center">
+              <div
+                id="page-avatar"
+                class="flex items-center justify-center overflow-hidden rounded-full bg-brand text-2xl font-bold text-white"
+                style="width: 80px; height: 80px;"
+              >
+                U
+              </div>
+              <label
+                for="prof-photo"
+                class="mt-2 cursor-pointer text-xs font-medium text-brand hover:underline"
+              >
+                Ubah Foto Profil
+              </label>
+              <input id="prof-photo" type="file" accept="image/*" class="hidden" />
+              <h1 class="mt-2 font-heading-flex text-xl font-semibold text-ink">Profil Saya</h1>
+              <p class="text-xs text-ink/60">Kelola informasi akun Anda.</p>
+            </div>
+
+            <p id="prof-msg" class="mt-4 hidden rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"></p>
+
+            <form id="profile-page-form" class="mt-6 space-y-4">
+              <div>
+                <label for="prof-name" class="block text-sm font-medium text-ink">Nama</label>
+                <input
+                  id="prof-name"
+                  type="text"
+                  required
+                  class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                />
+              </div>
+              <div>
+                <label for="prof-email" class="block text-sm font-medium text-ink">Email</label>
+                <input
+                  id="prof-email"
+                  type="email"
+                  required
+                  class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                />
+              </div>
+              <div>
+                <label for="prof-password" class="block text-sm font-medium text-ink">Password Baru (Opsional)</label>
+                <input
+                  id="prof-password"
+                  type="password"
+                  placeholder="••••••••"
+                  class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                />
+              </div>
+              <div class="pt-2">
+                <button
+                  type="submit"
+                  class="rounded-lg bg-brand px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
+                >
+                  Simpan Perubahan
+                </button>
+              </div>
+            </form>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      import { getStoredUser, getToken, updateProfile } from "../lib/api";
+
+      if (!getToken()) {
+        window.location.href = "/";
+      }
+
+      const user = getStoredUser();
+      const nameInput = document.getElementById("prof-name") as HTMLInputElement | null;
+      const emailInput = document.getElementById("prof-email") as HTMLInputElement | null;
+      const pageAvatar = document.getElementById("page-avatar");
+      const msgEl = document.getElementById("prof-msg");
+
+      if (user) {
+        const initials = user.name.slice(0, 2).toUpperCase();
+        if (nameInput) nameInput.value = user.name;
+        if (emailInput) emailInput.value = user.email;
+        if (pageAvatar) pageAvatar.textContent = initials;
+        const uName = document.getElementById("user-name");
+        const uAvatar = document.getElementById("user-avatar");
+        if (uName) uName.textContent = user.name;
+        if (uAvatar) uAvatar.textContent = initials;
+      }
+
+      const savedPhoto = localStorage.getItem("browser_tester_avatar");
+      if (savedPhoto && pageAvatar) {
+        pageAvatar.innerHTML = `<img src="${savedPhoto}" alt="Avatar" class="h-full w-full object-cover" />`;
+      }
+
+      document.getElementById("prof-photo")?.addEventListener("change", (e) => {
+        const file = (e.target as HTMLInputElement).files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          localStorage.setItem("browser_tester_avatar", dataUrl);
+          if (pageAvatar) {
+            pageAvatar.innerHTML = `<img src="${dataUrl}" alt="Avatar" class="h-full w-full object-cover" />`;
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById("profile-page-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = nameInput?.value || "";
+        const email = emailInput?.value || "";
+        const password = (document.getElementById("prof-password") as HTMLInputElement | null)?.value || "";
+        try {
+          await updateProfile({
+            name,
+            email,
+            ...(password ? { password } : {}),
+          });
+          if (user) {
+            localStorage.setItem("browser_tester_user", JSON.stringify({ ...user, name, email }));
+            const initials = name.slice(0, 2).toUpperCase();
+            if (pageAvatar && !localStorage.getItem("browser_tester_avatar")) {
+              pageAvatar.textContent = initials;
+            }
+            const uName = document.getElementById("user-name");
+            const uAvatar = document.getElementById("user-avatar");
+            if (uName) uName.textContent = name;
+            if (uAvatar) uAvatar.textContent = initials;
+          }
+          if (msgEl) {
+            msgEl.textContent = "Perubahan profil berhasil disimpan ke Backend.";
+            msgEl.classList.remove("hidden");
+          }
+        } catch (err) {
+          if (msgEl) {
+            msgEl.textContent = err instanceof Error ? err.message : "Gagal menyimpan profil";
+            msgEl.classList.remove("hidden");
+          }
+        }
+      });
+
+      document.querySelectorAll(".dash-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          window.location.href = "/dashboard";
+        });
+      });
+
+      (window as any).lucide?.createIcons();
+    </script>
+  </body>
+</html>

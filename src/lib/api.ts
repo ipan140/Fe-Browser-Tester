@@ -117,6 +117,17 @@ export async function login(
   return data;
 }
 
+export async function updateProfile(payload: {
+  name: string;
+  email: string;
+  password?: string;
+}): Promise<{ id: string; email: string; name: string }> {
+  return request("/api/v1/auth/profile", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
 export function listProjects(): Promise<Project[]> {
   return request("/api/v1/projects");
 }
@@ -202,6 +213,10 @@ export function getRunStatus(runId: string): Promise<unknown> {
 
 export function listReports(): Promise<unknown[]> {
   return request("/api/v1/reports");
+}
+
+export function getReport(runId: string): Promise<unknown> {
+  return request(`/api/v1/reports/${runId}`);
 }
 
 export async function fetchReportMarkdown(runId: string): Promise<string> {

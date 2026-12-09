@@ -2,24 +2,53 @@
 ---
 
 <header class="flex h-16 items-center justify-between border-b border-line bg-surface px-6">
-  <div
-    id="be-status"
-    class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-medium text-ink/80"
+  <button
+    id="sidebar-toggle-btn"
+    type="button"
+    aria-label="Toggle Sidebar"
+    class="rounded-lg p-2 text-ink/70 transition hover:bg-ink/5 hover:text-ink"
   >
-    <span
-      id="be-dot"
-      class="inline-block rounded-full"
-      style="width: 8px; height: 8px; background-color: #10b981;"
-    ></span>
-    <span id="be-status-text">Memeriksa koneksi BE...</span>
-  </div>
+    <i data-lucide="menu" class="h-5 w-5"></i>
+  </button>
 
-  <!-- User Profile Dropdown -->
-  <div class="relative">
+  <div class="flex items-center gap-3">
+    <!-- Notification Bell -->
+    <div class="relative">
+      <button
+        id="notif-btn"
+        type="button"
+        aria-label="Notifikasi"
+        class="relative rounded-lg p-2 text-ink/70 transition hover:bg-ink/5 hover:text-ink"
+      >
+        <i data-lucide="bell" class="h-5 w-5"></i>
+        <span
+          id="notif-badge"
+          class="hidden absolute -top-0.5 -right-1 flex h-4 min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white"
+        >
+          0
+        </span>
+      </button>
+
+      <div
+        id="notif-dropdown"
+        class="absolute right-0 z-50 mt-2 hidden w-80 rounded-card border border-line bg-surface shadow-lg"
+      >
+        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+          <p class="text-sm font-semibold text-ink">Notifikasi Test</p>
+          <span id="notif-subtitle" class="text-xs text-ink/50">Terbaru</span>
+        </div>
+        <div id="notif-list" class="max-h-72 divide-y divide-line overflow-y-auto text-xs">
+          <p class="p-4 text-center text-ink/50">Memuat notifikasi...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Profile Dropdown -->
+    <div class="relative">
     <button
       id="user-menu-btn"
       type="button"
-      class="flex min-w-[160px] items-center justify-between gap-3 rounded-full border border-line bg-surface py-1.5 pr-4 pl-2 transition hover:bg-ink/5"
+      class="flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-ink/5"
     >
       <div
         id="user-avatar"
@@ -55,6 +84,13 @@
 
       <div class="p-1.5">
         <a
+          href="/profile"
+          class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-ink transition hover:bg-ink/5"
+        >
+          <i data-lucide="user" class="h-4 w-4"></i>
+          <span>Profil Saya</span>
+        </a>
+        <a
           href="/"
           class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink transition hover:bg-ink/5"
         >
@@ -72,10 +108,63 @@
       </div>
     </div>
   </div>
+  </div>
 </header>
 
 <script>
-  import { clearAuth, getStoredUser } from "../../lib/api";
+  import { clearAuth, getStoredUser, getToken, listReports } from "../../lib/api";
+
+  const notifBtn = document.getElementById("notif-btn");
+  const notifDropdown = document.getElementById("notif-dropdown");
+  const notifBadge = document.getElementById("notif-badge");
+  const notifList = document.getElementById("notif-list");
+
+  async function loadNotifications() {
+    if (!getToken() || !notifList) return;
+    try {
+      const reports = (await listReports()) as any[];
+      const failed = reports.filter((r) => r.status === "failed");
+      if (notifBadge) {
+        if (failed.length > 0) {
+          notifBadge.textContent = failed.length > 99 ? "99+" : String(failed.length);
+          notifBadge.classList.remove("hidden");
+        } else {
+          notifBadge.classList.add("hidden");
+        }
+      }
+      const recent = reports.slice(0, 8);
+      if (recent.length === 0) {
+        notifList.innerHTML = `<p class="p-4 text-center text-ink/50">Belum ada notifikasi.</p>`;
+        return;
+      }
+      notifList.innerHTML = recent
+        .map((r) => {
+          const isFail = r.status === "failed";
+          const dotCls = isFail ? "bg-red-500" : "bg-emerald-500";
+          const time = r.created_at ? new Date(r.created_at).toLocaleString("id-ID") : "-";
+          const id = (r.run_id || r.id || "").slice(0, 8);
+          return `
+            <div class="flex items-start gap-2.5 px-4 py-3 hover:bg-ink/5">
+              <span class="mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${dotCls}"></span>
+              <div class="min-w-0 flex-1">
+                <p class="font-medium text-ink">Run <span class="font-mono">${id}</span> ${isFail ? "FAILED" : "PASSED"}</p>
+                <p class="text-[11px] text-ink/50">${time}</p>
+              </div>
+            </div>`;
+        })
+        .join("");
+    } catch {
+      // ignore
+    }
+  }
+
+  notifBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    notifDropdown?.classList.toggle("hidden");
+    dropdown?.classList.add("hidden");
+  });
+
+  loadNotifications();
 
   const menuBtn = document.getElementById("user-menu-btn");
   const dropdown = document.getElementById("user-dropdown");
@@ -92,6 +181,47 @@
     if (dEmail) dEmail.textContent = user.email;
   }
 
+  const toggleBtn = document.getElementById("sidebar-toggle-btn");
+  const sidebar = document.getElementById("admin-sidebar");
+  let sidebarCollapsed = false;
+
+  toggleBtn?.addEventListener("click", () => {
+    if (!sidebar) return;
+    if (window.innerWidth < 768) {
+      const isHidden = sidebar.classList.contains("hidden");
+      if (isHidden) {
+        sidebar.classList.remove("hidden");
+        sidebar.classList.add("fixed", "inset-y-0", "left-0", "z-50", "flex");
+      } else {
+        sidebar.classList.add("hidden");
+        sidebar.classList.remove("fixed", "inset-y-0", "left-0", "z-50");
+      }
+      return;
+    }
+    sidebarCollapsed = !sidebarCollapsed;
+    if (sidebarCollapsed) {
+      sidebar.style.width = "64px";
+      sidebar.querySelectorAll(".sidebar-label").forEach((el) => el.classList.add("hidden"));
+    } else {
+      sidebar.style.width = "";
+      sidebar.querySelectorAll(".sidebar-label").forEach((el) => el.classList.remove("hidden"));
+    }
+  });
+
+  document.getElementById("mobile-sidebar-close")?.addEventListener("click", () => {
+    sidebar?.classList.add("hidden");
+    sidebar?.classList.remove("fixed", "inset-y-0", "left-0", "z-50");
+  });
+
+  sidebar?.querySelectorAll(".dash-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (window.innerWidth < 768) {
+        sidebar.classList.add("hidden");
+        sidebar.classList.remove("fixed", "inset-y-0", "left-0", "z-50");
+      }
+    });
+  });
+
   menuBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
     dropdown?.classList.toggle("hidden");
@@ -101,10 +231,57 @@
     if (!dropdown?.contains(e.target as Node) && !menuBtn?.contains(e.target as Node)) {
       dropdown?.classList.add("hidden");
     }
+    if (!notifDropdown?.contains(e.target as Node) && !notifBtn?.contains(e.target as Node)) {
+      notifDropdown?.classList.add("hidden");
+    }
   });
 
   logoutBtn?.addEventListener("click", () => {
     clearAuth();
     window.location.href = "/";
+  });
+
+  const profModal = document.getElementById("profile-modal");
+  function openProfileModal() {
+    dropdown?.classList.add("hidden");
+    const u = getStoredUser();
+    const nameInput = document.getElementById("prof-name") as HTMLInputElement | null;
+    const emailInput = document.getElementById("prof-email") as HTMLInputElement | null;
+    if (u && nameInput) nameInput.value = u.name;
+    if (u && emailInput) emailInput.value = u.email;
+    profModal?.classList.remove("hidden");
+    profModal?.classList.add("flex");
+  }
+  function closeProfileModal() {
+    profModal?.classList.add("hidden");
+    profModal?.classList.remove("flex");
+  }
+  document.getElementById("open-profile-modal")?.addEventListener("click", openProfileModal);
+  document.getElementById("close-profile-modal")?.addEventListener("click", closeProfileModal);
+  document.getElementById("cancel-profile-modal")?.addEventListener("click", closeProfileModal);
+  profModal?.addEventListener("click", (e) => {
+    if (e.target === profModal) closeProfileModal();
+  });
+
+  document.getElementById("profile-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = (document.getElementById("prof-name") as HTMLInputElement).value;
+    const email = (document.getElementById("prof-email") as HTMLInputElement).value;
+    const u = getStoredUser();
+    if (u) {
+      localStorage.setItem("browser_tester_user", JSON.stringify({ ...u, name, email }));
+      const initials = name.slice(0, 2).toUpperCase();
+      const uName = document.getElementById("user-name");
+      const uAvatar = document.getElementById("user-avatar");
+      const dName = document.getElementById("dropdown-name");
+      const dEmail = document.getElementById("dropdown-email");
+      const dAvatar = document.getElementById("dropdown-avatar");
+      if (uName) uName.textContent = name;
+      if (uAvatar) uAvatar.textContent = initials;
+      if (dName) dName.textContent = name;
+      if (dEmail) dEmail.textContent = email;
+      if (dAvatar) dAvatar.textContent = initials;
+    }
+    closeProfileModal();
   });
 </script>
