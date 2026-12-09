@@ -1625,7 +1625,9 @@ import "../styles/global.css";
         const nameEl = document.getElementById("user-name");
         const avatarEl = document.getElementById("user-avatar");
         if (nameEl) nameEl.textContent = user.name;
-        if (avatarEl) avatarEl.textContent = user.name.slice(0, 2).toUpperCase();
+        if (avatarEl && !localStorage.getItem("browser_tester_avatar")) {
+          avatarEl.textContent = user.name.slice(0, 2).toUpperCase();
+        }
         loadOverviewStats();
       } else {
         dashUnauth?.classList.remove("hidden");

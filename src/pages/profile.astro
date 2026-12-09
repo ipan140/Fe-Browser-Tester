@@ -105,7 +105,9 @@ import "../styles/global.css";
         const uName = document.getElementById("user-name");
         const uAvatar = document.getElementById("user-avatar");
         if (uName) uName.textContent = user.name;
-        if (uAvatar) uAvatar.textContent = initials;
+        if (uAvatar && !localStorage.getItem("browser_tester_avatar")) {
+          uAvatar.textContent = initials;
+        }
       }
 
       const savedPhoto = localStorage.getItem("browser_tester_avatar");
@@ -120,9 +122,12 @@ import "../styles/global.css";
         reader.onload = () => {
           const dataUrl = String(reader.result || "");
           localStorage.setItem("browser_tester_avatar", dataUrl);
-          if (pageAvatar) {
-            pageAvatar.innerHTML = `<img src="${dataUrl}" alt="Avatar" class="h-full w-full object-cover" />`;
-          }
+          const imgHtml = `<img src="${dataUrl}" alt="Avatar" class="h-full w-full rounded-full object-cover" />`;
+          if (pageAvatar) pageAvatar.innerHTML = imgHtml;
+          const uAvatar = document.getElementById("user-avatar");
+          const dAvatar = document.getElementById("dropdown-avatar");
+          if (uAvatar) uAvatar.innerHTML = imgHtml;
+          if (dAvatar) dAvatar.innerHTML = imgHtml;
         };
         reader.readAsDataURL(file);
       });

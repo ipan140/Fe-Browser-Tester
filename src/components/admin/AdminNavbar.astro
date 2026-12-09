@@ -171,12 +171,20 @@
   const logoutBtn = document.getElementById("navbar-logout");
 
   const user = getStoredUser();
+  const savedAvatar = localStorage.getItem("browser_tester_avatar");
   if (user) {
     const initials = user.name.slice(0, 2).toUpperCase();
     const dAvatar = document.getElementById("dropdown-avatar");
+    const uAvatar = document.getElementById("user-avatar");
     const dName = document.getElementById("dropdown-name");
     const dEmail = document.getElementById("dropdown-email");
-    if (dAvatar) dAvatar.textContent = initials;
+    if (savedAvatar) {
+      const imgHtml = `<img src="${savedAvatar}" alt="Avatar" class="h-full w-full rounded-full object-cover" />`;
+      if (dAvatar) dAvatar.innerHTML = imgHtml;
+      if (uAvatar) uAvatar.innerHTML = imgHtml;
+    } else {
+      if (dAvatar) dAvatar.textContent = initials;
+    }
     if (dName) dName.textContent = user.name;
     if (dEmail) dEmail.textContent = user.email;
   }
