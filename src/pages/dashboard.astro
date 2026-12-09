@@ -12,6 +12,7 @@ import "../styles/global.css";
     <title>Admin Dashboard — Browser Tester</title>
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   </head>
   <body class="m-0 overflow-x-hidden bg-ink/5 p-0 text-ink antialiased">
     <div class="flex min-h-screen">
@@ -354,6 +355,10 @@ import "../styles/global.css";
                 <p class="mt-1 text-xs text-ink/60">
                   Progress eksekusi pengujian browser otomatis dari Backend.
                 </p>
+                <div id="run-loading" class="mt-6 hidden flex-col items-center justify-center gap-3 rounded-card border border-line bg-ink/5 py-10">
+                  <div class="h-8 w-8 animate-spin rounded-full border-4 border-brand/20 border-t-brand"></div>
+                  <p class="text-sm font-medium text-ink/70">Menyiapkan browser &amp; memulai pengujian...</p>
+                </div>
                 <div id="run-status-card" class="mt-6 hidden rounded-card border border-line bg-surface p-5 shadow-sm">
                   <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
@@ -499,6 +504,7 @@ import "../styles/global.css";
     </div>
 
     <script>
+      import Swal from "sweetalert2";
       import {
         createProject,
         createScenario,
@@ -525,7 +531,33 @@ import "../styles/global.css";
       const dashContent = document.getElementById("dash-content");
       const dashError = document.getElementById("dash-error");
 
+      function showToast(icon: "success" | "error" | "info", title: string) {
+        Swal.fire({
+          toast: true,
+          position: "top-end",
+          icon,
+          title,
+          showConfirmButton: false,
+          timer: 3000,
+          timerProgressBar: true,
+        });
+      }
+
+      async function confirmDelete(title: string): Promise<boolean> {
+        const res = await Swal.fire({
+          title,
+          text: "Data yang dihapus tidak dapat dikembalikan.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          confirmButtonText: "Ya, Hapus",
+          cancelButtonText: "Batal",
+        });
+        return Boolean(res.isConfirmed);
+      }
+
       function showError(msg: string) {
+        showToast("error", msg);
         if (!dashError) return;
         dashError.textContent = msg;
         dashError.classList.remove("hidden");
@@ -703,7 +735,9 @@ import "../styles/global.css";
             del.className = "rounded p-1.5 text-red-600 hover:bg-red-50 transition";
             del.innerHTML = `<i data-lucide="trash-2" class="h-4 w-4"></i>`;
             del.addEventListener("click", async () => {
+              if (!(await confirmDelete(`Hapus project "${p.name}"?`))) return;
               await deleteProject(p.id);
+              showToast("success", "Project berhasil dihapus");
               loadProjects();
               loadOverviewStats();
             });
@@ -815,6 +849,7 @@ import "../styles/global.css";
                   name: `${s.name || "Scenario"} (Copy)`,
                   steps: s.steps || [],
                 });
+                showToast("success", "Scenario berhasil diduplikat");
                 loadScenarios();
                 loadOverviewStats();
               } catch (err) {
@@ -856,7 +891,9 @@ import "../styles/global.css";
             delBtn.className = "rounded p-1.5 text-red-600 hover:bg-red-50 transition";
             delBtn.innerHTML = `<i data-lucide="trash-2" class="h-4 w-4"></i>`;
             delBtn.addEventListener("click", async () => {
+              if (!(await confirmDelete(`Hapus scenario "${s.name || "Scenario"}"?`))) return;
               await deleteScenario(s.id);
+              showToast("success", "Scenario berhasil dihapus");
               loadScenarios();
               loadOverviewStats();
             });
@@ -1334,6 +1371,7 @@ import "../styles/global.css";
           const steps = JSON.parse(stepsRaw);
           if (editingScenarioId) {
             await updateScenario(editingScenarioId, { project_id, name, steps });
+            showToast("success", "Scenario berhasil diperbarui");
             if (schedVal) {
               localStorage.setItem(`scen_sched_${editingScenarioId}`, schedVal);
             } else {
@@ -1341,6 +1379,7 @@ import "../styles/global.css";
             }
           } else {
             await createScenario({ project_id, name, steps });
+            showToast("success", "Scenario berhasil ditambahkan");
           }
           closeScenarioModal();
           loadScenarios();
@@ -1396,8 +1435,10 @@ import "../styles/global.css";
           const env_vars = JSON.parse(envRaw);
           if (editingProjectId) {
             await updateProject(editingProjectId, { name, base_url, env_vars });
+            showToast("success", "Project berhasil diperbarui");
           } else {
             await createProject({ name, base_url, env_vars });
+            showToast("success", "Project berhasil ditambahkan");
           }
           closeProjectModal();
           loadProjects();
@@ -1499,12 +1540,19 @@ import "../styles/global.css";
       async function startScenarioRun(scenarioId: string, prefix = "") {
         if (!scenarioId) return;
         if (pollTimer) clearInterval(pollTimer);
+        const loadingEl = document.getElementById("run-loading");
+        const cardEl = document.getElementById(`${prefix}run-status-card`);
+        loadingEl?.classList.remove("hidden");
+        loadingEl?.classList.add("flex");
+        cardEl?.classList.add("hidden");
         try {
           const scenarios = (await listScenarios()) as any[];
           const found = scenarios.find((s) => s.id === scenarioId);
           currentRunSteps = Array.isArray(found?.steps) ? found.steps : [];
 
           const res = (await triggerRun({ scenario_id: scenarioId })) as any;
+          loadingEl?.classList.add("hidden");
+          loadingEl?.classList.remove("flex");
           updateRunCard(res, true, prefix);
           const runId = res.run_id || res.id;
           if (!runId) return;
@@ -1518,6 +1566,7 @@ import "../styles/global.css";
               if (st.status !== "running" && st.status !== "queued") {
                 if (pollTimer) clearInterval(pollTimer);
                 loadOverviewStats();
+                setTimeout(() => switchTab("reports"), 1500);
                 return;
               }
             } catch {
@@ -1540,12 +1589,15 @@ import "../styles/global.css";
                 );
                 if (pollTimer) clearInterval(pollTimer);
                 loadOverviewStats();
+                setTimeout(() => switchTab("reports"), 1500);
               }
             } catch {
               if (errCount >= 10 && pollTimer) clearInterval(pollTimer);
             }
           }, 1500);
         } catch (err) {
+          loadingEl?.classList.add("hidden");
+          loadingEl?.classList.remove("flex");
           showError(err instanceof Error ? err.message : "Gagal menjalankan test");
         }
       }
