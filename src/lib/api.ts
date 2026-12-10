@@ -283,3 +283,26 @@ export async function fetchReportMarkdown(runId: string): Promise<string> {
   }
   return res.text();
 }
+
+/**
+ * Backend menyimpan `screenshot_path` sebagai path filesystem
+ * (contoh: `./artifacts/screenshots/{run}_step_3_failed.png` atau path absolut Windows),
+ * sedangkan file di-serve lewat `ServeDir` pada prefix `/artifacts`.
+ * Helper ini mengambil nama file relatifnya lalu menyusun URL yang benar.
+ */
+export function screenshotUrl(path?: string | null): string | null {
+  if (!path) return null;
+  const normalized = String(path).replace(/\\/g, "/").trim();
+  if (!normalized) return null;
+
+  const marker = "screenshots/";
+  const at = normalized.lastIndexOf(marker);
+  const rel =
+    at >= 0
+      ? normalized.slice(at + marker.length)
+      : normalized.replace(/^.*\/artifacts\//, "").replace(/^\.?\//, "");
+
+  const clean = rel.replace(/^\/+/, "");
+  if (!clean) return null;
+  return `${API_BASE_URL}/artifacts/screenshots/${clean}`;
+}
