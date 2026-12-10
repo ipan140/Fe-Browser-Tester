@@ -219,6 +219,56 @@ export function getReport(runId: string): Promise<unknown> {
   return request(`/api/v1/reports/${runId}`);
 }
 
+export function runApiTest(payload: {
+  method: string;
+  url: string;
+  headers?: Record<string, string>;
+  body?: unknown;
+  expected_status?: number;
+}): Promise<{
+  status: number;
+  passed: boolean;
+  latency_ms: number;
+  security: {
+    hsts: boolean;
+    x_frame_options: boolean;
+    x_content_type_options: boolean;
+    stack_trace_leak: boolean;
+  };
+  body_preview: string;
+}> {
+  return request("/api/v1/api-test/run", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function runLoadTest(payload: {
+  url: string;
+  requests: number;
+}): Promise<{
+  total: number;
+  success_count: number;
+  failed_count: number;
+  avg_latency_ms: number;
+  min_latency_ms: number;
+  max_latency_ms: number;
+}> {
+  return request("/api/v1/api-test/load", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function importSwagger(url: string): Promise<
+  Array<{ method: string; path: string; summary?: string }>
+> {
+  return request("/api/v1/api-test/import-swagger", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+  });
+}
+
 export async function fetchReportMarkdown(runId: string): Promise<string> {
   const token = getToken();
   const headers = new Headers();

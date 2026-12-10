@@ -112,7 +112,7 @@
 </header>
 
 <script>
-  import { clearAuth, getStoredUser, getToken, listReports } from "../../lib/api";
+  import { clearAuth, getStoredUser, getToken, listProjects, listReports, listScenarios } from "../../lib/api";
 
   const notifBtn = document.getElementById("notif-btn");
   const notifDropdown = document.getElementById("notif-dropdown");
@@ -122,7 +122,14 @@
   async function loadNotifications() {
     if (!getToken() || !notifList) return;
     try {
-      const reports = (await listReports()) as any[];
+      const [reports, scenarios, projects] = await Promise.all([
+        listReports() as Promise<any[]>,
+        listScenarios() as Promise<any[]>,
+        listProjects(),
+      ]);
+      const projMap = new Map(projects.map((p) => [p.id, p.name]));
+      const scenMap = new Map(scenarios.map((s) => [s.id, { name: s.name || "Scenario", projectId: s.project_id }]));
+
       const failed = reports.filter((r) => r.status === "failed");
       if (notifBadge) {
         if (failed.length > 0) {
@@ -142,17 +149,31 @@
           const isFail = r.status === "failed";
           const dotCls = isFail ? "bg-red-500" : "bg-emerald-500";
           const time = r.created_at ? new Date(r.created_at).toLocaleString("id-ID") : "-";
-          const id = (r.run_id || r.id || "").slice(0, 8);
+          const scen = scenMap.get(r.scenario_id);
+          const projName = scen ? projMap.get(scen.projectId) || "Project" : "Project";
+          const scenName = scen?.name || "Scenario";
           return `
-            <div class="flex items-start gap-2.5 px-4 py-3 hover:bg-ink/5">
+            <button type="button" class="notif-item flex w-full items-start gap-2.5 px-4 py-3 text-left hover:bg-ink/5">
               <span class="mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${dotCls}"></span>
               <div class="min-w-0 flex-1">
-                <p class="font-medium text-ink">Run <span class="font-mono">${id}</span> ${isFail ? "FAILED" : "PASSED"}</p>
-                <p class="text-[11px] text-ink/50">${time}</p>
+                <p class="truncate font-medium text-ink">${projName} — ${scenName}</p>
+                <p class="text-[11px] ${isFail ? "text-red-600" : "text-emerald-600"} font-semibold">${isFail ? "FAILED" : "PASSED"} <span class="font-normal text-ink/50">• ${time}</span></p>
               </div>
-            </div>`;
+            </button>`;
         })
         .join("");
+
+      notifList.querySelectorAll(".notif-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          notifDropdown?.classList.add("hidden");
+          if (window.location.pathname === "/dashboard") {
+            const repTab = document.querySelector('.dash-tab[data-tab="reports"]') as HTMLElement | null;
+            repTab?.click();
+          } else {
+            window.location.href = "/dashboard#reports";
+          }
+        });
+      });
     } catch {
       // ignore
     }

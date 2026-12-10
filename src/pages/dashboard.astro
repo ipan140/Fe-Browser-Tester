@@ -299,6 +299,7 @@ import "../styles/global.css";
                         <button type="button" data-tpl="assert" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Assert</button>
                         <button type="button" data-tpl="wait" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Wait</button>
                         <button type="button" data-tpl="check_errors" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Check Errors</button>
+                        <button type="button" data-tpl="set_viewport" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Viewport</button>
                       </div>
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -429,6 +430,169 @@ import "../styles/global.css";
               </div>
             </div>
 
+            <!-- API & Load Test Panel -->
+            <div id="panel-api-test" class="dash-panel hidden space-y-6">
+              <!-- Level 1: Swagger Collections -->
+              <div id="swagger-list-view" class="space-y-6">
+                <form id="swagger-import-form" class="rounded-card border border-line bg-surface p-6 space-y-4">
+                  <div>
+                    <h2 class="font-heading-flex text-lg font-semibold text-ink">Swagger / OpenAPI Importer</h2>
+                    <p class="text-xs text-ink/60">Masukkan URL spesifikasi mentah (contoh: <code>http://localhost:3000/api-docs/openapi.json</code>)</p>
+                  </div>
+                  <div class="flex flex-col gap-3 sm:flex-row">
+                    <input
+                      id="swagger-url"
+                      type="url"
+                      required
+                      placeholder="http://localhost:3000/api-docs/openapi.json"
+                      class="flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                    />
+                    <button type="submit" class="shrink-0 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+                      Import Swagger
+                    </button>
+                    <label
+                      for="import-swagger-file"
+                      class="shrink-0 cursor-pointer rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+                    >
+                      ↑ Upload JSON
+                    </label>
+                    <input id="import-swagger-file" type="file" accept=".json" class="hidden" />
+                    <button
+                      id="export-swagger-btn"
+                      type="button"
+                      class="hidden shrink-0 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+                    >
+                      ↓ Export JSON
+                    </button>
+                  </div>
+                  <div id="swagger-collections-list" class="pt-2 text-sm text-ink/70"></div>
+                </form>
+              </div>
+
+              <!-- Level 2: Combined Endpoints + API Runner View -->
+              <div id="api-runner-view" class="hidden space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    id="back-to-collections-btn"
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-ink/5"
+                  >
+                    ← Kembali ke Daftar Swagger
+                  </button>
+                  <span id="swagger-collection-title" class="font-mono text-xs text-ink/60"></span>
+                </div>
+                <div class="rounded-card border border-line bg-surface p-5">
+                  <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-ink/60">Pilih Endpoint</p>
+                  <div id="swagger-endpoints" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div class="grid gap-6 lg:grid-cols-2">
+                <!-- API & Security Header Check -->
+                <form id="api-test-form" class="rounded-card border border-line bg-surface p-6 space-y-4">
+                  <div>
+                    <h2 class="font-heading-flex text-lg font-semibold text-ink">API &amp; Security Header Check</h2>
+                    <p class="text-xs text-ink/60">Uji endpoint API langsung tanpa browser serta cek header keamanan.</p>
+                  </div>
+                  <div class="grid gap-3 sm:grid-cols-[110px_1fr]">
+                    <select id="api-method" class="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+                      <option value="GET">GET</option>
+                      <option value="POST">POST</option>
+                      <option value="PUT">PUT</option>
+                      <option value="PATCH">PATCH</option>
+                      <option value="DELETE">DELETE</option>
+                      <option value="HEAD">HEAD</option>
+                      <option value="OPTIONS">OPTIONS</option>
+                      <option value="TRACE">TRACE</option>
+                    </select>
+                    <input
+                      id="api-url"
+                      type="url"
+                      required
+                      placeholder="https://example.com/api/health"
+                      class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                    />
+                  </div>
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label for="api-headers" class="block text-xs font-medium text-ink/70">Headers (JSON, opsional)</label>
+                      <textarea
+                        id="api-headers"
+                        rows="3"
+                        placeholder='{"Authorization": "Bearer ..."}'
+                        class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
+                      ></textarea>
+                    </div>
+                    <div>
+                      <label for="api-body" class="block text-xs font-medium text-ink/70">Request Body (JSON, opsional)</label>
+                      <textarea
+                        id="api-body"
+                        rows="3"
+                        placeholder='{"email": "user@example.com", "password": "..."}'
+                        class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
+                      ></textarea>
+                    </div>
+                  </div>
+                  <label class="inline-flex items-center gap-2 text-xs text-ink/80">
+                    <input id="api-use-token" type="checkbox" checked class="rounded border-line" />
+                    <span>Sertakan Token Login (Authorization Bearer)</span>
+                  </label>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+                      Jalankan API Test
+                    </button>
+                    <button
+                      id="api-save-scenario-btn"
+                      type="button"
+                      class="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+                    >
+                      + Simpan ke Scenario
+                    </button>
+                  </div>
+                  <div id="api-test-result" class="hidden rounded-lg border border-line bg-ink/5 p-3 text-xs space-y-2"></div>
+                </form>
+
+                <!-- Simple Load / Stress Test -->
+                <form id="load-test-form" class="rounded-card border border-line bg-surface p-6 space-y-4">
+                  <div>
+                    <h2 class="font-heading-flex text-lg font-semibold text-ink">Simple Load / Stress Test</h2>
+                    <p class="text-xs text-ink/60">Tembak endpoint secara paralel (maks. 500 request) untuk mengukur latency.</p>
+                  </div>
+                  <div class="grid gap-3 sm:grid-cols-[1fr_110px]">
+                    <input
+                      id="load-url"
+                      type="url"
+                      required
+                      placeholder="https://example.com/api/health"
+                      class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                    />
+                    <input
+                      id="load-count"
+                      type="number"
+                      min="1"
+                      max="500"
+                      value="50"
+                      class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                    />
+                  </div>
+                  <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+                    Jalankan Load Test
+                  </button>
+                  <div id="load-test-result" class="hidden rounded-lg border border-line bg-ink/5 p-3 text-xs space-y-1"></div>
+                </form>
+              </div>
+
+              <!-- Daftar API Scenarios (Terpisah dari Browser Projects) -->
+              <div class="rounded-card border border-line bg-surface p-6">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar API Scenarios</h2>
+                    <p class="text-xs text-ink/60">Tersimpan terpisah dari skenario browser di menu Projects.</p>
+                  </div>
+                </div>
+                <div id="api-scenarios-list" class="mt-4 text-sm text-ink/80">Belum ada API scenario.</div>
+              </div>
+              </div>
+            </div>
+
             <!-- Reports Panel -->
             <div id="panel-reports" class="dash-panel hidden space-y-6">
               <!-- Reports Summary Cards -->
@@ -516,9 +680,12 @@ import "../styles/global.css";
         getStoredUser,
         getToken,
         healthCheck,
+        importSwagger,
         listProjects,
         listReports,
         listScenarios,
+        runApiTest,
+        runLoadTest,
         triggerRun,
         updateProject,
         updateScenario,
@@ -1098,8 +1265,13 @@ import "../styles/global.css";
                     )
                     .join("")
                 : `<p class="text-xs text-ink/60">Tidak ada detail step.</p>`;
+              const cached = allReportsCache.find((r) => (r.run_id || r.id) === id);
+              const scenId = rep.scenario_id || rep.run?.scenario_id || cached?.scenario_id;
+              const scen = reportScenarioMap.get(scenId);
+              const projName = scen ? reportProjectMap.get(scen.projectId) || "Project" : "Project";
+              const scenName = scen?.name || "Scenario";
               showInfoModal(
-                `Detail Report: ${id.slice(0, 8)}...`,
+                `Detail Report: ${projName} — ${scenName}`,
                 `<div class="space-y-3 max-h-[60vh] overflow-y-auto">${errHtml}${stepsHtml}</div>`,
               );
             } catch (err) {
@@ -1178,6 +1350,382 @@ import "../styles/global.css";
         if (e.target === infoModal) closeInfoModal();
       });
 
+      let importedSwaggerEndpoints: Array<{ method: string; path: string; summary?: string }> = [];
+
+      const swaggerListView = document.getElementById("swagger-list-view");
+      const apiRunnerView = document.getElementById("api-runner-view");
+
+      document.getElementById("back-to-collections-btn")?.addEventListener("click", () => {
+        apiRunnerView?.classList.add("hidden");
+        swaggerListView?.classList.remove("hidden");
+      });
+
+      const SWAGGER_COLLECTIONS_KEY = "browser_tester_swagger_collections";
+      type SwaggerCollection = {
+        id: string;
+        source: string;
+        baseOrigin: string;
+        endpoints: Array<{ method: string; path: string; summary?: string }>;
+      };
+
+      function getSwaggerCollections(): SwaggerCollection[] {
+        try {
+          return JSON.parse(localStorage.getItem(SWAGGER_COLLECTIONS_KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function renderSwaggerCollections() {
+        const el = document.getElementById("swagger-collections-list");
+        const exportBtn = document.getElementById("export-swagger-btn");
+        if (!el) return;
+        const cols = getSwaggerCollections();
+        if (cols.length === 0) {
+          el.textContent = "Belum ada Swagger/OpenAPI yang diimpor.";
+          exportBtn?.classList.add("hidden");
+          return;
+        }
+        exportBtn?.classList.remove("hidden");
+        el.innerHTML = `
+          <div class="overflow-x-auto rounded-lg border border-line">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+                <tr>
+                  <th class="border-b border-r border-line px-4 py-3">Aksi</th>
+                  <th class="border-b border-r border-line px-4 py-3">Sumber API (Swagger URL / File)</th>
+                  <th class="border-b border-line px-4 py-3">Jumlah Endpoint</th>
+                </tr>
+              </thead>
+              <tbody id="swagger-col-tbody" class="divide-y divide-line text-ink/80"></tbody>
+            </table>
+          </div>`;
+        const tbody = document.getElementById("swagger-col-tbody");
+        if (!tbody) return;
+        for (const col of cols) {
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-ink/5 transition";
+          tr.innerHTML = `
+            <td class="border-r border-line px-4 py-2.5">
+              <div class="flex items-center gap-1.5">
+                <button type="button" title="Info Swagger" class="btn-info-col rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition"><i data-lucide="info" class="h-4 w-4"></i></button>
+                <button type="button" title="Testing API" class="btn-open-col rounded p-1.5 text-brand hover:bg-brand/10 transition"><i data-lucide="play" class="h-4 w-4"></i></button>
+                <button type="button" title="Hapus" class="btn-del-col rounded p-1.5 text-red-600 hover:bg-red-50 transition"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+              </div>
+            </td>
+            <td class="border-r border-line px-4 py-2.5 font-mono text-xs text-ink">${col.source}</td>
+            <td class="px-4 py-2.5 text-xs text-ink/70">${col.endpoints.length} endpoint</td>
+          `;
+          tr.querySelector(".btn-info-col")?.addEventListener("click", () => {
+            showInfoModal(
+              "Detail Swagger Collection",
+              `<div class="space-y-2 text-xs">
+                <p><strong>Sumber:</strong> <span class="font-mono">${col.source}</span></p>
+                <p><strong>Base Origin:</strong> <span class="font-mono">${col.baseOrigin}</span></p>
+                <p><strong>Total Endpoint:</strong> ${col.endpoints.length}</p>
+              </div>`,
+            );
+          });
+          tr.querySelector(".btn-open-col")?.addEventListener("click", () => {
+            const titleEl = document.getElementById("swagger-collection-title");
+            if (titleEl) titleEl.textContent = col.source;
+            renderSwaggerEndpoints(col.endpoints, col.baseOrigin);
+            swaggerListView?.classList.add("hidden");
+            apiRunnerView?.classList.remove("hidden");
+          });
+          tr.querySelector(".btn-del-col")?.addEventListener("click", () => {
+            const next = getSwaggerCollections().filter((c) => c.id !== col.id);
+            localStorage.setItem(SWAGGER_COLLECTIONS_KEY, JSON.stringify(next));
+            renderSwaggerCollections();
+          });
+          tbody.appendChild(tr);
+        }
+        (window as any).lucide?.createIcons();
+      }
+
+      function saveSwaggerCollection(
+        source: string,
+        baseOrigin: string,
+        endpoints: Array<{ method: string; path: string; summary?: string }>,
+      ) {
+        importedSwaggerEndpoints = endpoints;
+        const cols = getSwaggerCollections().filter((c) => c.source !== source);
+        cols.unshift({ id: crypto.randomUUID(), source, baseOrigin, endpoints });
+        localStorage.setItem(SWAGGER_COLLECTIONS_KEY, JSON.stringify(cols));
+        renderSwaggerCollections();
+      }
+
+      function renderSwaggerEndpoints(
+        endpoints: Array<{ method: string; path: string; summary?: string }>,
+        baseOrigin: string,
+      ) {
+        importedSwaggerEndpoints = endpoints;
+        const container = document.getElementById("swagger-endpoints");
+        if (!container) return;
+        if (endpoints.length === 0) {
+          container.textContent = "Tidak ada endpoint ditemukan.";
+          return;
+        }
+        container.innerHTML = "";
+        for (const ep of endpoints) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className =
+            "rounded-md border border-line bg-ink/5 px-2.5 py-1 text-xs font-mono text-ink hover:border-brand hover:text-brand transition";
+          btn.textContent = `${ep.method} ${ep.path}`;
+          btn.addEventListener("click", () => {
+            const fullUrl = `${baseOrigin}${ep.path}`;
+            (document.getElementById("api-method") as HTMLSelectElement).value = ep.method;
+            (document.getElementById("api-url") as HTMLInputElement).value = fullUrl;
+            (document.getElementById("load-url") as HTMLInputElement).value = fullUrl;
+          });
+          container.appendChild(btn);
+        }
+      }
+
+      document.getElementById("swagger-import-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const url = (document.getElementById("swagger-url") as HTMLInputElement).value;
+        try {
+          const baseOrigin = new URL(url).origin;
+          const endpoints = await importSwagger(url);
+          saveSwaggerCollection(url, baseOrigin, endpoints);
+          showToast("success", `Berhasil mengimpor ${endpoints.length} endpoint`);
+        } catch (err) {
+          showToast("error", err instanceof Error ? err.message : "Gagal mengimpor Swagger");
+        }
+      });
+
+      document.getElementById("import-swagger-file")?.addEventListener("change", (e) => {
+        const input = e.target as HTMLInputElement;
+        const file = input.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const spec = JSON.parse(String(reader.result || "{}"));
+            const endpoints: Array<{ method: string; path: string; summary?: string }> = [];
+            if (spec.paths && typeof spec.paths === "object") {
+              for (const [path, methods] of Object.entries<any>(spec.paths)) {
+                for (const [method, op] of Object.entries<any>(methods || {})) {
+                  const m = method.toUpperCase();
+                  if (["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "TRACE"].includes(m)) {
+                    endpoints.push({ method: m, path, summary: op?.summary });
+                  }
+                }
+              }
+            } else if (Array.isArray(spec)) {
+              for (const item of spec) {
+                if (item.method && item.path) endpoints.push(item);
+              }
+            }
+            const urlVal = (document.getElementById("swagger-url") as HTMLInputElement).value;
+            let baseOrigin = "http://localhost:3000";
+            try {
+              if (urlVal) baseOrigin = new URL(urlVal).origin;
+            } catch {}
+            saveSwaggerCollection(file.name, baseOrigin, endpoints);
+            showToast("success", `Berhasil mengimpor ${endpoints.length} endpoint dari file`);
+          } catch (err) {
+            showToast("error", "File JSON tidak valid");
+          }
+          input.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("export-swagger-btn")?.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(importedSwaggerEndpoints, null, 2)], {
+          type: "application/json;charset=utf-8",
+        });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "swagger-endpoints.json";
+        a.click();
+      });
+
+      const API_SCENARIOS_KEY = "browser_tester_api_scenarios";
+
+      function getApiScenarios(): Array<{ id: string; name: string; method: string; url: string }> {
+        try {
+          return JSON.parse(localStorage.getItem(API_SCENARIOS_KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function renderApiScenarios() {
+        const el = document.getElementById("api-scenarios-list");
+        if (!el) return;
+        const items = getApiScenarios();
+        if (items.length === 0) {
+          el.textContent = "Belum ada API scenario. Klik '+ Simpan ke Scenario' di atas untuk menambahkan.";
+          return;
+        }
+        el.innerHTML = `
+          <div class="overflow-x-auto rounded-lg border border-line">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+                <tr>
+                  <th class="border-b border-r border-line px-4 py-3">Aksi</th>
+                  <th class="border-b border-r border-line px-4 py-3">Nama</th>
+                  <th class="border-b border-r border-line px-4 py-3">Method</th>
+                  <th class="border-b border-line px-4 py-3">URL</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line text-ink/80">
+                ${items
+                  .map(
+                    (s) => `
+                  <tr class="hover:bg-ink/5 transition">
+                    <td class="border-r border-line px-4 py-3">
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" data-info-api="${s.id}" title="Detail API Scenario" class="btn-info-api rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition">
+                          <i data-lucide="info" class="h-4 w-4"></i>
+                        </button>
+                        <button type="button" data-run-api="${s.id}" title="Jalankan" class="btn-run-api rounded p-1.5 text-brand hover:bg-brand/10 transition">
+                          <i data-lucide="play" class="h-4 w-4"></i>
+                        </button>
+                        <button type="button" data-del-api="${s.id}" title="Hapus" class="btn-del-api rounded p-1.5 text-red-600 hover:bg-red-50 transition">
+                          <i data-lucide="trash-2" class="h-4 w-4"></i>
+                        </button>
+                      </div>
+                    </td>
+                    <td class="border-r border-line px-4 py-3 font-medium text-ink">${s.name}</td>
+                    <td class="border-r border-line px-4 py-3 font-mono text-xs">${s.method}</td>
+                    <td class="px-4 py-3 font-mono text-xs text-ink/70">${s.url}</td>
+                  </tr>`,
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>`;
+        (window as any).lucide?.createIcons();
+
+        el.querySelectorAll(".btn-info-api").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = (btn as HTMLElement).dataset.infoApi;
+            const item = getApiScenarios().find((x) => x.id === id);
+            if (!item) return;
+            showInfoModal(
+              `Detail API Scenario: ${item.name}`,
+              `<div class="space-y-2 text-xs">
+                <p><strong>Nama:</strong> ${item.name}</p>
+                <p><strong>Method:</strong> <span class="font-mono">${item.method}</span></p>
+                <p><strong>URL:</strong> <span class="font-mono">${item.url}</span></p>
+              </div>`,
+            );
+          });
+        });
+
+        el.querySelectorAll(".btn-run-api").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = (btn as HTMLElement).dataset.runApi;
+            const item = getApiScenarios().find((x) => x.id === id);
+            if (!item) return;
+            (document.getElementById("api-method") as HTMLSelectElement).value = item.method;
+            (document.getElementById("api-url") as HTMLInputElement).value = item.url;
+            document.getElementById("api-test-form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+          });
+        });
+
+        el.querySelectorAll(".btn-del-api").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = (btn as HTMLElement).dataset.delApi;
+            const next = getApiScenarios().filter((x) => x.id !== id);
+            localStorage.setItem(API_SCENARIOS_KEY, JSON.stringify(next));
+            renderApiScenarios();
+      renderSwaggerCollections();
+            showToast("success", "API Scenario dihapus");
+          });
+        });
+      }
+
+      document.getElementById("api-save-scenario-btn")?.addEventListener("click", () => {
+        const method = (document.getElementById("api-method") as HTMLSelectElement).value;
+        const url = (document.getElementById("api-url") as HTMLInputElement).value;
+        if (!url) {
+          showToast("error", "Isi URL endpoint terlebih dahulu");
+          return;
+        }
+        let pathName = url;
+        try {
+          pathName = new URL(url).pathname;
+        } catch {}
+        const items = getApiScenarios();
+        items.unshift({
+          id: crypto.randomUUID(),
+          name: `API ${method} ${pathName}`,
+          method,
+          url,
+        });
+        localStorage.setItem(API_SCENARIOS_KEY, JSON.stringify(items));
+        renderApiScenarios();
+      renderSwaggerCollections();
+        showToast("success", "API Scenario disimpan");
+      });
+
+      renderApiScenarios();
+      renderSwaggerCollections();
+
+      document.getElementById("api-test-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const method = (document.getElementById("api-method") as HTMLSelectElement).value;
+        const url = (document.getElementById("api-url") as HTMLInputElement).value;
+        const headersRaw = (document.getElementById("api-headers") as HTMLTextAreaElement | null)?.value.trim() || "";
+        const bodyRaw = (document.getElementById("api-body") as HTMLTextAreaElement | null)?.value.trim() || "";
+        const useToken = (document.getElementById("api-use-token") as HTMLInputElement | null)?.checked ?? true;
+        const out = document.getElementById("api-test-result");
+        if (!out) return;
+        out.classList.remove("hidden");
+        out.textContent = "Menjalankan API test...";
+        try {
+          let headers: Record<string, string> = {};
+          if (headersRaw) {
+            if (headersRaw.startsWith("{")) {
+              headers = JSON.parse(headersRaw);
+            } else {
+              headers["Authorization"] = headersRaw.startsWith("Bearer ")
+                ? headersRaw
+                : `Bearer ${headersRaw}`;
+            }
+          }
+          if (useToken && getToken() && !headers["Authorization"]) {
+            headers["Authorization"] = `Bearer ${getToken()}`;
+          }
+          const body = bodyRaw ? JSON.parse(bodyRaw) : undefined;
+          const res = await runApiTest({ method, url, headers, body });
+          out.innerHTML = `
+            <p><strong>Status:</strong> ${res.status} (${res.passed ? "PASSED" : "FAILED"}) • <strong>Latency:</strong> ${res.latency_ms} ms</p>
+            <p><strong>Security Headers:</strong> HSTS: ${res.security.hsts ? "✓" : "✕"} | X-Frame-Options: ${res.security.x_frame_options ? "✓" : "✕"} | X-Content-Type: ${res.security.x_content_type_options ? "✓" : "✕"} | Stack Leak: ${res.security.stack_trace_leak ? "⚠️ YA" : "Aman"}</p>
+            ${res.body_preview ? `<pre class="mt-2 max-h-40 overflow-auto rounded bg-surface p-2 font-mono text-[11px] text-ink">${res.body_preview}</pre>` : ""}
+          `;
+          showToast(res.passed ? "success" : "error", `API Test: ${res.status} (${res.latency_ms}ms)`);
+        } catch (err) {
+          out.textContent = err instanceof Error ? err.message : "Gagal menjalankan API test";
+        }
+      });
+
+      document.getElementById("load-test-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const url = (document.getElementById("load-url") as HTMLInputElement).value;
+        const requests = Number((document.getElementById("load-count") as HTMLInputElement).value || 50);
+        const out = document.getElementById("load-test-result");
+        if (!out) return;
+        out.classList.remove("hidden");
+        out.textContent = `Mengirim ${requests} request paralel...`;
+        try {
+          const res = await runLoadTest({ url, requests });
+          out.innerHTML = `
+            <p><strong>Total:</strong> ${res.total} | <strong class="text-emerald-600">Sukses:</strong> ${res.success_count} | <strong class="text-red-600">Gagal:</strong> ${res.failed_count}</p>
+            <p><strong>Latency:</strong> Avg ${res.avg_latency_ms} ms • Min ${res.min_latency_ms} ms • Max ${res.max_latency_ms} ms</p>
+          `;
+          showToast("success", `Load test selesai (${res.success_count}/${res.total} sukses)`);
+        } catch (err) {
+          out.textContent = err instanceof Error ? err.message : "Gagal menjalankan load test";
+        }
+      });
+
       document.getElementById("report-project-filter")?.addEventListener("change", () => {
         reportPage = 1;
         renderReportsTable();
@@ -1239,6 +1787,7 @@ import "../styles/global.css";
         assert: { action: "assert_text", selector: "h1", text: "Welcome" },
         wait: { action: "wait", ms: 2000 },
         check_errors: { action: "check_errors" },
+        set_viewport: { action: "set_viewport", width: 375, height: 812 },
       };
 
       document.querySelectorAll(".scen-tpl").forEach((btn) => {
@@ -1262,6 +1811,15 @@ import "../styles/global.css";
       const scenModal = document.getElementById("scenario-modal");
 
       function openScenarioModal() {
+        const projSel = document.getElementById("scen-project-id") as HTMLSelectElement | null;
+        if (projSel && selectedProjectFilter) {
+          projSel.value = selectedProjectFilter;
+          projSel.disabled = true;
+          projSel.classList.add("bg-ink/5", "cursor-not-allowed");
+        } else if (projSel) {
+          projSel.disabled = false;
+          projSel.classList.remove("bg-ink/5", "cursor-not-allowed");
+        }
         scenModal?.classList.remove("hidden");
         scenModal?.classList.add("flex");
       }
