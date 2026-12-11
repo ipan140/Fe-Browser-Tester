@@ -217,9 +217,25 @@ import "../styles/global.css";
                     <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Scenarios</h2>
                     <p class="text-xs text-ink/60">Kelola skenario pengujian browser Anda.</p>
                   </div>
-                  <div class="flex items-center gap-3">
+                  <div class="flex flex-wrap items-center gap-3">
                     <button id="refresh-scenarios" type="button" class="text-sm font-medium text-brand hover:underline">
                       Refresh
+                    </button>
+                    <button
+                      id="run-all-scenarios"
+                      type="button"
+                      class="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink transition hover:bg-ink/5"
+                      title="Jalankan semua scenario yang tampil"
+                    >
+                      ▶ Run Semua
+                    </button>
+                    <button
+                      id="rerun-failed-scenarios"
+                      type="button"
+                      class="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink transition hover:bg-ink/5"
+                      title="Jalankan ulang hanya scenario yang terakhir gagal"
+                    >
+                      ↻ Re-run Failed
                     </button>
                     <button
                       id="open-scenario-modal"
@@ -284,24 +300,76 @@ import "../styles/global.css";
                       class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
                     >
                       <option value="">Manual (Tidak dijadwalkan)</option>
+                      <option value="900000">Setiap 15 Menit</option>
                       <option value="3600000">Setiap 1 Jam</option>
                       <option value="21600000">Setiap 6 Jam</option>
                       <option value="86400000">Setiap 24 Jam (Harian)</option>
                     </select>
+                    <p id="scen-schedule-hint" class="mt-1 text-[11px] text-ink/50">
+                      Jadwal berjalan di server dan memicu tes otomatis sesuai interval.
+                    </p>
                   </div>
+
+                  <!-- Visual Step Editor -->
                   <div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <label for="scen-steps" class="block text-sm font-medium text-ink">Steps (JSON)</label>
-                      <div class="flex flex-wrap gap-1.5">
-                        <button type="button" data-tpl="goto" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Goto</button>
-                        <button type="button" data-tpl="click" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Click</button>
-                        <button type="button" data-tpl="fill" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Fill</button>
-                        <button type="button" data-tpl="assert" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Assert</button>
-                        <button type="button" data-tpl="wait" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Wait</button>
-                        <button type="button" data-tpl="check_errors" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Check Errors</button>
-                        <button type="button" data-tpl="set_viewport" class="scen-tpl rounded-md border border-line bg-ink/5 px-2 py-1 text-xs text-ink/80 hover:bg-ink/10">+ Viewport</button>
+                      <div>
+                        <p class="text-sm font-medium text-ink">Langkah Pengujian</p>
+                        <p class="text-[11px] text-ink/50">Susun langkah dengan form — tanpa menulis JSON.</p>
+                      </div>
+                      <div class="flex items-center gap-1 rounded-lg border border-line bg-ink/5 p-0.5">
+                        <button
+                          type="button"
+                          data-step-mode="visual"
+                          class="step-mode-btn rounded-md px-2.5 py-1 text-xs font-medium transition"
+                        >
+                          Visual
+                        </button>
+                        <button
+                          type="button"
+                          data-step-mode="json"
+                          class="step-mode-btn rounded-md px-2.5 py-1 text-xs font-medium transition"
+                        >
+                          JSON
+                        </button>
                       </div>
                     </div>
+
+                    <!-- Panel visual -->
+                    <div id="step-visual-panel" class="mt-2">
+                      <div id="step-list" class="space-y-2"></div>
+                      <p id="step-empty" class="rounded-lg border border-dashed border-line px-3 py-6 text-center text-xs text-ink/50">
+                        Belum ada langkah. Tambahkan dari tombol di bawah.
+                      </p>
+
+                      <div class="mt-2 flex flex-wrap items-center gap-2">
+                        <select
+                          id="step-add-action"
+                          class="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+                        >
+                        </select>
+                        <button
+                          id="step-add-btn"
+                          type="button"
+                          class="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
+                        >
+                          + Tambah Langkah
+                        </button>
+                        <span id="step-count-label" class="text-[11px] text-ink/50">0 langkah</span>
+                      </div>
+                    </div>
+
+                    <!-- Panel JSON (opsional, untuk pengguna teknis) -->
+                    <div id="step-json-panel" class="mt-2 hidden">
+                      <textarea
+                        id="scen-steps"
+                        rows="8"
+                        class="w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none focus:ring-1 focus:ring-brand"
+                        spellcheck="false"
+                      ></textarea>
+                      <p id="step-json-error" class="mt-1 hidden text-[11px] text-red-600"></p>
+                    </div>
+
                     <div class="mt-2 flex flex-wrap items-center gap-2">
                       <button
                         id="download-csv-template"
@@ -318,15 +386,10 @@ import "../styles/global.css";
                       </label>
                       <input id="import-scen-file" type="file" accept=".json,.csv" class="hidden" />
                     </div>
-                    <textarea
-                      id="scen-steps"
-                      rows="5"
-                      required
-                      class="mt-1.5 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none focus:ring-1 focus:ring-brand"
-                      set:text={'[\n  { "action": "goto", "path": "/" }\n]'}
-                    ></textarea>
+
                     <p class="mt-1 text-[11px] text-ink/50">
                       Gunakan CSS selector standar (contoh: <code>button[type='submit']</code>, <code>a[href*='dashboard']</code>, <code>#id</code>), bukan <code>text=...</code>.
+                      Pakai <code>{"{{NAMA_VAR}}"}</code> untuk mengambil nilai dari Environment Variables project.
                     </p>
                   </div>
                   <div class="flex justify-end gap-3 pt-2">
@@ -753,13 +816,27 @@ import "../styles/global.css";
                   <div id="api-test-result" class="hidden rounded-lg border border-line bg-ink/5 p-3 text-xs space-y-2"></div>
                 </form>
 
-                <!-- Simple Load / Stress Test -->
+                <!-- Load / Stress Test -->
                 <form id="load-test-form" class="rounded-card border border-line bg-surface p-6 space-y-4">
                   <div>
-                    <h2 class="font-heading-flex text-lg font-semibold text-ink">Simple Load / Stress Test</h2>
-                    <p class="text-xs text-ink/60">Tembak endpoint secara paralel (maks. 500 request) untuk mengukur latency.</p>
+                    <h2 class="font-heading-flex text-lg font-semibold text-ink">Load / Stress Test</h2>
+                    <p class="text-xs text-ink/60">
+                      Tembak endpoint secara paralel (maks. 500 request) dan lihat p50/p95/p99.
+                    </p>
                   </div>
-                  <div class="grid gap-3 sm:grid-cols-[1fr_110px]">
+                  <div class="grid gap-3 sm:grid-cols-[120px_1fr]">
+                    <select
+                      id="load-method"
+                      aria-label="Method load test"
+                      class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                    >
+                      <option value="GET">GET</option>
+                      <option value="POST">POST</option>
+                      <option value="PUT">PUT</option>
+                      <option value="PATCH">PATCH</option>
+                      <option value="DELETE">DELETE</option>
+                      <option value="HEAD">HEAD</option>
+                    </select>
                     <input
                       id="load-url"
                       type="url"
@@ -767,14 +844,50 @@ import "../styles/global.css";
                       placeholder="https://example.com/api/health"
                       class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
                     />
-                    <input
-                      id="load-count"
-                      type="number"
-                      min="1"
-                      max="500"
-                      value="50"
-                      class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
-                    />
+                  </div>
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label for="load-count" class="block text-xs font-medium text-ink/70">Jumlah request</label>
+                      <input
+                        id="load-count"
+                        type="number"
+                        min="1"
+                        max="500"
+                        value="50"
+                        class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label for="load-concurrency" class="block text-xs font-medium text-ink/70">Paralel</label>
+                      <input
+                        id="load-concurrency"
+                        type="number"
+                        min="1"
+                        max="500"
+                        value="10"
+                        class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label for="load-headers" class="block text-xs font-medium text-ink/70">Headers (JSON, opsional)</label>
+                      <textarea
+                        id="load-headers"
+                        rows="2"
+                        placeholder='{"Authorization": "Bearer ..."}'
+                        class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
+                      ></textarea>
+                    </div>
+                    <div>
+                      <label for="load-body" class="block text-xs font-medium text-ink/70">Body (JSON, opsional)</label>
+                      <textarea
+                        id="load-body"
+                        rows="2"
+                        placeholder='{"ping": true}'
+                        class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
+                      ></textarea>
+                    </div>
                   </div>
                   <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90">
                     Jalankan Load Test
@@ -800,6 +913,29 @@ import "../styles/global.css";
                   </span>
                 </div>
                 <div id="api-scenarios-list" class="mt-4 text-sm text-ink/80">Belum ada API scenario.</div>
+              </div>
+
+              <!-- Riwayat API Test (tersimpan di server) -->
+              <div class="rounded-card border border-line bg-surface p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 class="font-heading-flex text-lg font-semibold text-ink">Riwayat API Test</h2>
+                    <p class="text-xs text-ink/60">Setiap eksekusi API test tersimpan otomatis di server.</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button id="refresh-api-history" type="button" class="text-sm font-medium text-brand hover:underline">
+                      Refresh
+                    </button>
+                    <button
+                      id="clear-api-history"
+                      type="button"
+                      class="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                    >
+                      Hapus Riwayat
+                    </button>
+                  </div>
+                </div>
+                <div id="api-history-list" class="mt-4 text-sm text-ink/80">Memuat riwayat...</div>
               </div>
               </div>
             </div>
@@ -881,6 +1017,7 @@ import "../styles/global.css";
     <script>
       import Swal from "sweetalert2";
       import {
+        clearApiTestHistory,
         clearAuth,
         createProject,
         createScenario,
@@ -892,17 +1029,30 @@ import "../styles/global.css";
         getToken,
         healthCheck,
         importSwagger,
+        listApiTestHistory,
         listProjects,
         listReports,
         listScenarios,
+        retryRun,
         runApiTest,
         runLoadTest,
         screenshotUrl,
+        triggerBulkRun,
         triggerRun,
         updateProject,
         updateScenario,
       } from "../lib/api";
       import { openReportPdfWindow, renderReportPdf } from "../lib/report-pdf";
+      import {
+        getActionDef,
+        groupedActions,
+        makeStep,
+        parseSteps,
+        serializeSteps,
+        summarize,
+        toneClass,
+        type Step,
+      } from "../lib/steps";
 
       const beDot = document.getElementById("be-dot");
       const beStatusText = document.getElementById("be-status-text");
@@ -1188,6 +1338,7 @@ import "../styles/global.css";
                     <th class="border-b border-r border-line px-4 py-3">Aksi</th>
                     <th class="border-b border-r border-line px-4 py-3">Nama Scenario</th>
                     <th class="border-b border-r border-line px-4 py-3">Steps</th>
+                    <th class="border-b border-r border-line px-4 py-3">Jadwal</th>
                     <th class="border-b border-line px-4 py-3">ID</th>
                   </tr>
                 </thead>
@@ -1200,10 +1351,30 @@ import "../styles/global.css";
             const tr = document.createElement("tr");
             tr.className = "hover:bg-ink/5 transition";
             const stepsCount = Array.isArray(s.steps) ? s.steps.length : 0;
+            // Ringkas jadwal: manual atau interval + waktu berikutnya.
+            let scheduleCell = `<span class="text-[11px] text-ink/40">Manual</span>`;
+            if (s.schedule_enabled && s.schedule_interval_ms) {
+              const mins = Math.round(Number(s.schedule_interval_ms) / 60000);
+              const label =
+                mins >= 1440
+                  ? `${Math.round(mins / 1440)} hari`
+                  : mins >= 60
+                    ? `${Math.round(mins / 60)} jam`
+                    : `${mins} menit`;
+              const next = s.next_run_at
+                ? new Date(s.next_run_at).toLocaleString("id-ID", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  })
+                : "—";
+              scheduleCell = `<span class="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">tiap ${label}</span>
+                <p class="mt-0.5 text-[10px] text-ink/50">berikut: ${next}</p>`;
+            }
             tr.innerHTML = `
               <td class="border-r border-line px-4 py-3"></td>
               <td class="border-r border-line px-4 py-3 font-medium text-ink">${s.name || "Scenario"}</td>
               <td class="border-r border-line px-4 py-3 text-xs text-ink/70">${stepsCount} step</td>
+              <td class="border-r border-line px-4 py-3">${scheduleCell}</td>
               <td class="px-4 py-3 font-mono text-xs text-ink/60">${s.id}</td>
             `;
             const actionTd = tr.firstElementChild!;
@@ -1416,6 +1587,18 @@ import "../styles/global.css";
                             >
                               <i data-lucide="file-down" class="h-4 w-4"></i>
                             </button>
+                            ${
+                              status === "failed"
+                                ? `<button
+                                     type="button"
+                                     data-retry-id="${id}"
+                                     title="Jalankan ulang scenario ini"
+                                     class="btn-retry-report rounded p-1.5 text-amber-600 hover:bg-amber-50 transition"
+                                   >
+                                     <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+                                   </button>`
+                                : ""
+                            }
                           </div>
                         </td>
                         <td class="border-r border-line px-4 py-3 font-medium text-ink">${projName}</td>
@@ -1494,6 +1677,20 @@ import "../styles/global.css";
               );
             } catch (err) {
               showError(err instanceof Error ? err.message : "Gagal memuat detail report");
+            }
+          });
+        });
+
+        el.querySelectorAll(".btn-retry-report").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = (btn as HTMLElement).dataset.retryId;
+            if (!id) return;
+            try {
+              await retryRun(id);
+              showToast("success", "Scenario dijalankan ulang");
+              switchTab("runs");
+            } catch (err) {
+              showError(err instanceof Error ? err.message : "Gagal menjalankan ulang scenario");
             }
           });
         });
@@ -2494,13 +2691,15 @@ import "../styles/global.css";
             headers["Authorization"] = `Bearer ${getToken()}`;
           }
           const body = bodyRaw ? JSON.parse(bodyRaw) : undefined;
-          const res = await runApiTest({ method, url, headers, body });
+          const res = await runApiTest({ method, url, headers, body, persist: true });
           out.innerHTML = `
             <p><strong>Status:</strong> ${res.status} (${res.passed ? "PASSED" : "FAILED"}) • <strong>Latency:</strong> ${res.latency_ms} ms</p>
             <p><strong>Security Headers:</strong> HSTS: ${res.security.hsts ? "✓" : "✕"} | X-Frame-Options: ${res.security.x_frame_options ? "✓" : "✕"} | X-Content-Type: ${res.security.x_content_type_options ? "✓" : "✕"} | Stack Leak: ${res.security.stack_trace_leak ? "⚠️ YA" : "Aman"}</p>
             ${res.body_preview ? `<pre class="mt-2 max-h-40 overflow-auto rounded bg-surface p-2 font-mono text-[11px] text-ink">${res.body_preview}</pre>` : ""}
           `;
           showToast(res.passed ? "success" : "error", `API Test: ${res.status} (${res.latency_ms}ms)`);
+          // Segarkan riwayat karena hasil ini baru tersimpan.
+          loadApiHistory();
         } catch (err) {
           out.textContent = err instanceof Error ? err.message : "Gagal menjalankan API test";
         }
@@ -2510,19 +2709,147 @@ import "../styles/global.css";
         e.preventDefault();
         const url = (document.getElementById("load-url") as HTMLInputElement).value;
         const requests = Number((document.getElementById("load-count") as HTMLInputElement).value || 50);
+        const method = (document.getElementById("load-method") as HTMLSelectElement | null)?.value || "GET";
+        const concurrency = Number(
+          (document.getElementById("load-concurrency") as HTMLInputElement | null)?.value || 10,
+        );
+        const headersRaw = (document.getElementById("load-headers") as HTMLTextAreaElement | null)?.value.trim() || "";
+        const bodyRaw = (document.getElementById("load-body") as HTMLTextAreaElement | null)?.value.trim() || "";
+
         const out = document.getElementById("load-test-result");
         if (!out) return;
-        out.classList.remove("hidden");
-        out.textContent = `Mengirim ${requests} request paralel...`;
+
+        let headers: Record<string, string> | undefined;
+        let body: unknown;
         try {
-          const res = await runLoadTest({ url, requests });
+          if (headersRaw) headers = JSON.parse(headersRaw);
+          if (bodyRaw) body = JSON.parse(bodyRaw);
+        } catch {
+          showError("Headers atau Body bukan JSON yang valid");
+          return;
+        }
+
+        out.classList.remove("hidden");
+        out.textContent = `Mengirim ${requests} request (${concurrency} paralel)...`;
+        try {
+          const res = await runLoadTest({ url, requests, method, concurrency, headers, body });
           out.innerHTML = `
             <p><strong>Total:</strong> ${res.total} | <strong class="text-emerald-600">Sukses:</strong> ${res.success_count} | <strong class="text-red-600">Gagal:</strong> ${res.failed_count}</p>
-            <p><strong>Latency:</strong> Avg ${res.avg_latency_ms} ms • Min ${res.min_latency_ms} ms • Max ${res.max_latency_ms} ms</p>
+            <p><strong>Latency:</strong> p50 ${res.p50_latency_ms} ms • p95 ${res.p95_latency_ms} ms • p99 ${res.p99_latency_ms} ms</p>
+            <p class="text-ink/60">Avg ${res.avg_latency_ms} ms • Min ${res.min_latency_ms} ms • Max ${res.max_latency_ms} ms • ${res.requests_per_sec} req/s • total ${res.duration_ms} ms</p>
           `;
           showToast("success", `Load test selesai (${res.success_count}/${res.total} sukses)`);
         } catch (err) {
           out.textContent = err instanceof Error ? err.message : "Gagal menjalankan load test";
+        }
+      });
+
+      /* ------------------------------------------------------------------
+       * Riwayat API Test
+       * ---------------------------------------------------------------- */
+      async function loadApiHistory() {
+        const el = document.getElementById("api-history-list");
+        if (!el) return;
+        el.textContent = "Memuat riwayat...";
+        try {
+          const rows = await listApiTestHistory(50);
+          if (rows.length === 0) {
+            el.textContent = "Belum ada riwayat. Jalankan API test untuk mulai mencatat.";
+            return;
+          }
+          el.innerHTML = `
+            <div class="overflow-x-auto rounded-lg border border-line">
+              <table class="w-full border-collapse text-left text-sm">
+                <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+                  <tr>
+                    <th class="border-b border-r border-line px-3 py-2.5">Waktu</th>
+                    <th class="border-b border-r border-line px-3 py-2.5">Method</th>
+                    <th class="border-b border-r border-line px-3 py-2.5">URL</th>
+                    <th class="border-b border-r border-line px-3 py-2.5">Status</th>
+                    <th class="border-b border-r border-line px-3 py-2.5">Latency</th>
+                    <th class="border-b border-line px-3 py-2.5">Security</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-line text-ink/80">
+                  ${rows
+                    .map((r) => {
+                      const ok = r.passed;
+                      const cls = ok ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700";
+                      const sec = [
+                        r.hsts ? "HSTS" : null,
+                        r.x_frame_options ? "XFO" : null,
+                        r.x_content_type_options ? "XCTO" : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "—";
+                      const when = r.created_at ? new Date(r.created_at).toLocaleString("id-ID") : "-";
+                      return `<tr class="hover:bg-ink/5 transition">
+                        <td class="border-r border-line px-3 py-2 text-xs text-ink/60">${when}</td>
+                        <td class="border-r border-line px-3 py-2 font-mono text-xs">${r.method}</td>
+                        <td class="border-r border-line px-3 py-2 font-mono text-xs text-ink/70 break-all">${r.url}</td>
+                        <td class="border-r border-line px-3 py-2">
+                          <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}">${r.status_code ?? "ERR"} ${ok ? "PASS" : "FAIL"}</span>
+                        </td>
+                        <td class="border-r border-line px-3 py-2 text-xs">${r.latency_ms} ms</td>
+                        <td class="px-3 py-2 text-[11px] text-ink/60">${sec}</td>
+                      </tr>`;
+                    })
+                    .join("")}
+                </tbody>
+              </table>
+            </div>`;
+        } catch (err) {
+          el.textContent = err instanceof Error ? err.message : "Gagal memuat riwayat API test";
+        }
+      }
+
+      document.getElementById("refresh-api-history")?.addEventListener("click", loadApiHistory);
+      document.getElementById("clear-api-history")?.addEventListener("click", async () => {
+        if (!(await confirmDelete("Hapus semua riwayat API test?"))) return;
+        try {
+          await clearApiTestHistory();
+          showToast("success", "Riwayat API test dihapus");
+          loadApiHistory();
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Gagal menghapus riwayat");
+        }
+      });
+
+      /* ------------------------------------------------------------------
+       * Run semua / Re-run failed
+       * ---------------------------------------------------------------- */
+      document.getElementById("run-all-scenarios")?.addEventListener("click", async () => {
+        try {
+          const res = await triggerBulkRun(
+            selectedProjectFilter ? { project_id: selectedProjectFilter } : {},
+          );
+          const ok = res.triggered.length;
+          const skipped = res.skipped.length;
+          showToast(
+            ok > 0 ? "success" : "error",
+            `${ok} scenario dijalankan${skipped ? `, ${skipped} dilewati` : ""}`,
+          );
+          if (ok > 0) switchTab("runs");
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Gagal menjalankan semua scenario");
+        }
+      });
+
+      document.getElementById("rerun-failed-scenarios")?.addEventListener("click", async () => {
+        try {
+          const res = await triggerBulkRun({
+            ...(selectedProjectFilter ? { project_id: selectedProjectFilter } : {}),
+            only_failed: true,
+          });
+          const ok = res.triggered.length;
+          if (ok === 0) {
+            showToast("info", "Tidak ada scenario gagal untuk dijalankan ulang");
+            return;
+          }
+          showToast("success", `${ok} scenario gagal dijalankan ulang`);
+          switchTab("runs");
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Gagal menjalankan ulang scenario");
         }
       });
 
@@ -2571,6 +2898,7 @@ import "../styles/global.css";
         if (target === "scenarios") loadScenarios();
         if (target === "runs") populateScenarioSelect();
         if (target === "reports") loadReports();
+        if (target === "api-test") loadApiHistory();
       }
 
       document.querySelectorAll(".dash-tab").forEach((btn) => {
@@ -2580,31 +2908,263 @@ import "../styles/global.css";
         });
       });
 
-      const stepTemplates: Record<string, object> = {
-        goto: { action: "goto", path: "/" },
-        click: { action: "click", selector: "button[type='submit']" },
-        fill: { action: "fill", selector: "input[name='email']", value: "user@example.com" },
-        assert: { action: "assert_text", selector: "h1", text: "Welcome" },
-        wait: { action: "wait", ms: 2000 },
-        check_errors: { action: "check_errors" },
-        set_viewport: { action: "set_viewport", width: 375, height: 812 },
-      };
+      /* ------------------------------------------------------------------
+       * Visual Step Editor
+       * State disimpan sebagai array steps; textarea JSON hanya cermin.
+       * ---------------------------------------------------------------- */
+      let stepEditorSteps: Step[] = [];
+      let stepEditorMode: "visual" | "json" = "visual";
 
-      document.querySelectorAll(".scen-tpl").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const key = (btn as HTMLElement).dataset.tpl;
-          const ta = document.getElementById("scen-steps") as HTMLTextAreaElement | null;
-          if (!key || !ta || !stepTemplates[key]) return;
-          try {
-            const arr = JSON.parse(ta.value || "[]");
-            if (Array.isArray(arr)) {
-              arr.push(stepTemplates[key]);
-              ta.value = JSON.stringify(arr, null, 2);
+      const stepListEl = () => document.getElementById("step-list");
+      const stepEmptyEl = () => document.getElementById("step-empty");
+      const stepCountEl = () => document.getElementById("step-count-label");
+      const stepJsonEl = () => document.getElementById("scen-steps") as HTMLTextAreaElement | null;
+
+      function syncJsonFromSteps() {
+        const ta = stepJsonEl();
+        if (ta) ta.value = serializeSteps(stepEditorSteps);
+        const err = document.getElementById("step-json-error");
+        err?.classList.add("hidden");
+      }
+
+      function updateStepChrome() {
+        const empty = stepEmptyEl();
+        const count = stepCountEl();
+        if (empty) empty.classList.toggle("hidden", stepEditorSteps.length > 0);
+        if (count) count.textContent = `${stepEditorSteps.length} langkah`;
+      }
+
+      function renderStepList() {
+        const list = stepListEl();
+        if (!list) return;
+        list.innerHTML = "";
+        updateStepChrome();
+
+        stepEditorSteps.forEach((step, index) => {
+          const def = getActionDef(String(step.action));
+          const card = document.createElement("div");
+          card.className =
+            "rounded-lg border border-line bg-surface p-3 transition hover:border-line-strong";
+          card.dataset.stepIndex = String(index);
+
+          // Header: nomor, jenis aksi, ringkasan, tombol urut/hapus
+          const header = document.createElement("div");
+          header.className = "flex flex-wrap items-center justify-between gap-2";
+          header.innerHTML = `
+            <div class="flex min-w-0 items-center gap-2">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink/5 text-[11px] font-bold text-ink/60">${index + 1}</span>
+              <span class="shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${toneClass(String(step.action))}">
+                ${escapeHtml(def?.label ?? String(step.action))}
+              </span>
+              <span class="truncate font-mono text-[11px] text-ink/50">${escapeHtml(summarize(step))}</span>
+            </div>
+            <div class="flex shrink-0 items-center gap-1">
+              <button type="button" data-move="up" title="Naikkan" class="rounded p-1 text-ink/50 hover:bg-ink/10 hover:text-ink disabled:opacity-30" ${index === 0 ? "disabled" : ""}>↑</button>
+              <button type="button" data-move="down" title="Turunkan" class="rounded p-1 text-ink/50 hover:bg-ink/10 hover:text-ink disabled:opacity-30" ${index === stepEditorSteps.length - 1 ? "disabled" : ""}>↓</button>
+              <button type="button" data-remove title="Hapus langkah" class="rounded p-1 text-red-600 hover:bg-red-50">✕</button>
+            </div>`;
+          card.appendChild(header);
+
+          // Body: form sesuai definisi aksi
+          if (def && def.fields.length > 0) {
+            const body = document.createElement("div");
+            body.className = "mt-2.5 grid gap-2 sm:grid-cols-2";
+
+            for (const field of def.fields) {
+              const wrap = document.createElement("div");
+              wrap.className = field.width === "half" ? "" : "sm:col-span-2";
+              const id = `step-${index}-${field.key}`;
+              const current = step[field.key];
+
+              const label = document.createElement("label");
+              label.className = "block text-[11px] font-medium text-ink/60";
+              label.setAttribute("for", id);
+              label.textContent = field.label;
+              wrap.appendChild(label);
+
+              let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+              if (field.type === "select") {
+                const sel = document.createElement("select");
+                sel.id = id;
+                sel.className =
+                  "mt-0.5 w-full rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-brand focus:outline-none";
+                for (const opt of field.options ?? []) {
+                  const o = document.createElement("option");
+                  o.value = opt.value;
+                  o.textContent = opt.label;
+                  sel.appendChild(o);
+                }
+                sel.value = String(current ?? field.options?.[0]?.value ?? "");
+                input = sel;
+              } else if (field.type === "textarea") {
+                const ta = document.createElement("textarea");
+                ta.id = id;
+                ta.rows = 3;
+                ta.spellcheck = false;
+                ta.className =
+                  "mt-0.5 w-full rounded-md border border-line bg-ink/5 px-2 py-1.5 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none";
+                ta.value = String(current ?? "");
+                ta.placeholder = field.placeholder ?? "";
+                input = ta;
+              } else {
+                const inp = document.createElement("input");
+                inp.id = id;
+                inp.type = field.type === "number" ? "number" : "text";
+                inp.className =
+                  "mt-0.5 w-full rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-brand focus:outline-none";
+                inp.value = current === undefined || current === null ? "" : String(current);
+                inp.placeholder = field.placeholder ?? "";
+                input = inp;
+              }
+
+              input.addEventListener("input", () => {
+                const raw = (input as HTMLInputElement).value;
+                if (field.type === "number") {
+                  if (raw === "") {
+                    if (field.optional) delete step[field.key];
+                    else step[field.key] = 0;
+                  } else {
+                    step[field.key] = Number(raw);
+                  }
+                } else if (field.optional && raw.trim() === "") {
+                  delete step[field.key];
+                } else {
+                  step[field.key] = raw;
+                }
+                // Perbarui ringkasan pada header tanpa render ulang penuh.
+                const summaryEl = card.querySelector("span.font-mono");
+                if (summaryEl) summaryEl.textContent = summarize(step);
+                syncJsonFromSteps();
+              });
+              input.addEventListener("change", () => syncJsonFromSteps());
+
+              wrap.appendChild(input);
+
+              if (field.help) {
+                const help = document.createElement("p");
+                help.className = "mt-0.5 text-[10px] text-ink/40";
+                help.textContent = field.help;
+                wrap.appendChild(help);
+              }
+              body.appendChild(wrap);
             }
-          } catch {
-            ta.value = JSON.stringify([stepTemplates[key]], null, 2);
+            card.appendChild(body);
+          } else if (!def) {
+            const warn = document.createElement("p");
+            warn.className = "mt-2 text-[11px] text-amber-600";
+            warn.textContent = `Aksi "${String(step.action)}" belum dikenal editor. Ubah lewat mode JSON.`;
+            card.appendChild(warn);
+          } else {
+            const note = document.createElement("p");
+            note.className = "mt-2 text-[11px] text-ink/50";
+            note.textContent = "Tidak ada konfigurasi tambahan.";
+            card.appendChild(note);
           }
+
+          // Aksi tombol urut/hapus
+          card.querySelectorAll("[data-move]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const dir = (btn as HTMLElement).dataset.move;
+              const to = dir === "up" ? index - 1 : index + 1;
+              if (to < 0 || to >= stepEditorSteps.length) return;
+              const [moved] = stepEditorSteps.splice(index, 1);
+              stepEditorSteps.splice(to, 0, moved);
+              renderStepList();
+              syncJsonFromSteps();
+            });
+          });
+          card.querySelector("[data-remove]")?.addEventListener("click", () => {
+            stepEditorSteps.splice(index, 1);
+            renderStepList();
+            syncJsonFromSteps();
+          });
+
+          list.appendChild(card);
         });
+      }
+
+      function populateStepActionSelect() {
+        const sel = document.getElementById("step-add-action") as HTMLSelectElement | null;
+        if (!sel) return;
+        sel.innerHTML = "";
+        for (const group of groupedActions()) {
+          const og = document.createElement("optgroup");
+          og.label = group.group;
+          for (const item of group.items) {
+            const o = document.createElement("option");
+            o.value = item.action;
+            o.textContent = item.label;
+            og.appendChild(o);
+          }
+          sel.appendChild(og);
+        }
+      }
+
+      function setStepMode(mode: "visual" | "json") {
+        // Validasi dulu SEBELUM mengubah panel: JSON rusak tidak boleh
+        // membuat editor beralih ke mode visual dengan data kosong.
+        if (mode === "visual" && stepEditorMode === "json") {
+          const ta = stepJsonEl();
+          const raw = ta?.value.trim() ?? "";
+          if (raw !== "" && raw !== "[]") {
+            const parsed = parseSteps(raw);
+            if (parsed.length === 0) {
+              const err = document.getElementById("step-json-error");
+              if (err) {
+                err.textContent = "JSON tidak valid — perbaiki dulu sebelum beralih ke mode Visual.";
+                err.classList.remove("hidden");
+              }
+              return;
+            }
+            stepEditorSteps = parsed;
+          } else {
+            stepEditorSteps = [];
+          }
+        }
+
+        stepEditorMode = mode;
+        const visual = document.getElementById("step-visual-panel");
+        const json = document.getElementById("step-json-panel");
+        visual?.classList.toggle("hidden", mode !== "visual");
+        json?.classList.toggle("hidden", mode !== "json");
+
+        document.querySelectorAll(".step-mode-btn").forEach((b) => {
+          const isActive = (b as HTMLElement).dataset.stepMode === mode;
+          b.className = isActive
+            ? "step-mode-btn rounded-md bg-surface px-2.5 py-1 text-xs font-medium text-ink shadow-sm transition"
+            : "step-mode-btn rounded-md px-2.5 py-1 text-xs font-medium text-ink/50 transition hover:text-ink";
+        });
+
+        if (mode === "json") {
+          syncJsonFromSteps();
+        } else {
+          const err = document.getElementById("step-json-error");
+          err?.classList.add("hidden");
+          renderStepList();
+        }
+      }
+
+      function loadStepsIntoEditor(steps: Step[]) {
+        stepEditorSteps = Array.isArray(steps) ? steps.map((s) => ({ ...s })) : [];
+        renderStepList();
+        syncJsonFromSteps();
+      }
+
+      populateStepActionSelect();
+      document.querySelectorAll(".step-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setStepMode((btn as HTMLElement).dataset.stepMode as "visual" | "json");
+        });
+      });
+      document.getElementById("step-add-btn")?.addEventListener("click", () => {
+        const sel = document.getElementById("step-add-action") as HTMLSelectElement | null;
+        if (!sel) return;
+        stepEditorSteps.push(makeStep(sel.value));
+        renderStepList();
+        syncJsonFromSteps();
+        // Gulir ke langkah baru.
+        const list = stepListEl();
+        list?.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
 
       let editingScenarioId: string | null = null;
@@ -2635,14 +3195,19 @@ import "../styles/global.css";
         const titleEl = document.getElementById("scen-modal-title");
         const projSel = document.getElementById("scen-project-id") as HTMLSelectElement | null;
         const nameEl = document.getElementById("scen-name") as HTMLInputElement | null;
-        const stepsEl = document.getElementById("scen-steps") as HTMLTextAreaElement | null;
         const submitBtn = document.getElementById("scen-submit-btn");
+        const schedSel = document.getElementById("scen-schedule") as HTMLSelectElement | null;
 
         if (titleEl) titleEl.textContent = "Edit Scenario";
         if (projSel && s.project_id) projSel.value = s.project_id;
         if (nameEl) nameEl.value = s.name || "";
-        if (stepsEl) stepsEl.value = JSON.stringify(s.steps || [], null, 2);
+        if (schedSel) {
+          schedSel.value =
+            s.schedule_enabled && s.schedule_interval_ms ? String(s.schedule_interval_ms) : "";
+        }
         if (submitBtn) submitBtn.textContent = "Update Scenario";
+
+        loadStepsIntoEditor(Array.isArray(s.steps) ? s.steps : []);
         openScenarioModal();
       }
 
@@ -2653,6 +3218,8 @@ import "../styles/global.css";
         const submitBtn = document.getElementById("scen-submit-btn");
         if (titleEl) titleEl.textContent = "Tambah Scenario";
         if (submitBtn) submitBtn.textContent = "Simpan Scenario";
+        loadStepsIntoEditor([{ action: "goto", path: "/" }]);
+        setStepMode("visual");
       }
 
       document.getElementById("open-scenario-modal")?.addEventListener("click", () => {
@@ -2669,8 +3236,8 @@ import "../styles/global.css";
         const csv = [
           "action,path,selector,value,expected,ms",
           "goto,/login,,,,",
-          "fill,,input:not([type='password']),07370,,",
-          "fill,,input[type='password'],admincebes,,",
+          "fill,,input[name='email'],user@example.com,,",
+          "fill,,input[type='password'],{{PASS_LOGIN}},,",
           "click,,button[type='submit'],,,",
           "wait,,,,,2000",
         ].join("\n");
@@ -2685,32 +3252,37 @@ import "../styles/global.css";
         const input = e.target as HTMLInputElement;
         const file = input.files?.[0];
         if (!file) return;
-        const ta = document.getElementById("scen-steps") as HTMLTextAreaElement | null;
-        if (!ta) return;
 
         const reader = new FileReader();
         reader.onload = () => {
           const text = String(reader.result || "").trim();
           try {
+            let imported: Step[] = [];
             if (file.name.toLowerCase().endsWith(".json")) {
-              const parsed = JSON.parse(text);
-              ta.value = JSON.stringify(parsed, null, 2);
+              imported = parseSteps(text);
+              if (imported.length === 0) throw new Error("File JSON tidak berisi langkah yang valid");
             } else {
               const lines = text.split(/\r?\n/).filter((l) => l.trim());
               if (lines.length < 2) throw new Error("File CSV kosong");
               const headers = lines[0].split(",").map((h) => h.trim());
-              const steps = lines.slice(1).map((line) => {
+              imported = lines.slice(1).map((line) => {
                 const cols = line.split(",");
                 const obj: Record<string, any> = {};
                 headers.forEach((h, i) => {
                   const val = (cols[i] || "").trim();
                   if (!val) return;
-                  obj[h] = h === "ms" ? Number(val) : val;
+                  obj[h] = ["ms", "timeout_ms", "width", "height", "expected"].includes(h)
+                    ? h === "expected"
+                      ? val
+                      : Number(val)
+                    : val;
                 });
-                return obj;
+                return obj as Step;
               });
-              ta.value = JSON.stringify(steps, null, 2);
             }
+            loadStepsIntoEditor(imported);
+            setStepMode("visual");
+            showToast("success", `${imported.length} langkah diimpor`);
           } catch (err) {
             showError(err instanceof Error ? err.message : "Format file import tidak valid");
           }
@@ -2723,20 +3295,45 @@ import "../styles/global.css";
         e.preventDefault();
         const project_id = (document.getElementById("scen-project-id") as HTMLSelectElement).value;
         const name = (document.getElementById("scen-name") as HTMLInputElement).value;
-        const stepsRaw = (document.getElementById("scen-steps") as HTMLTextAreaElement).value;
         const schedVal = (document.getElementById("scen-schedule") as HTMLSelectElement | null)?.value || "";
+
+        // Sumber kebenaran: panel yang sedang aktif.
+        let steps: Step[];
+        if (stepEditorMode === "json") {
+          const raw = stepJsonEl()?.value ?? "[]";
+          try {
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) throw new Error("Steps harus berupa array");
+            steps = parsed;
+          } catch (err) {
+            showError(err instanceof Error ? err.message : "JSON steps tidak valid");
+            return;
+          }
+        } else {
+          steps = stepEditorSteps;
+        }
+
+        if (!name.trim()) {
+          showError("Nama scenario wajib diisi");
+          return;
+        }
+        if (steps.length === 0) {
+          showError("Tambahkan minimal satu langkah");
+          return;
+        }
+
+        const interval = schedVal ? Number(schedVal) : null;
+        const schedulePayload = {
+          schedule_interval_ms: interval,
+          schedule_enabled: Boolean(interval),
+        };
+
         try {
-          const steps = JSON.parse(stepsRaw);
           if (editingScenarioId) {
-            await updateScenario(editingScenarioId, { project_id, name, steps });
+            await updateScenario(editingScenarioId, { project_id, name, steps, ...schedulePayload });
             showToast("success", "Scenario berhasil diperbarui");
-            if (schedVal) {
-              localStorage.setItem(`scen_sched_${editingScenarioId}`, schedVal);
-            } else {
-              localStorage.removeItem(`scen_sched_${editingScenarioId}`);
-            }
           } else {
-            await createScenario({ project_id, name, steps });
+            await createScenario({ project_id, name, steps, ...schedulePayload });
             showToast("success", "Scenario berhasil ditambahkan");
           }
           closeScenarioModal();

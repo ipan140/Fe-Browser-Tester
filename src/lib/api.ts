@@ -163,6 +163,20 @@ export function deleteProject(id: string): Promise<void> {
   });
 }
 
+export interface Scenario {
+  id: string;
+  project_id: string;
+  name: string;
+  description: string | null;
+  steps: unknown[];
+  schedule_interval_ms: number | null;
+  schedule_enabled: boolean;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export function listScenarios(): Promise<unknown[]> {
   return request("/api/v1/scenarios");
 }
@@ -170,7 +184,10 @@ export function listScenarios(): Promise<unknown[]> {
 export function createScenario(payload: {
   project_id: string;
   name: string;
+  description?: string | null;
   steps: unknown[];
+  schedule_interval_ms?: number | null;
+  schedule_enabled?: boolean;
 }): Promise<unknown> {
   return request("/api/v1/scenarios", {
     method: "POST",
@@ -183,7 +200,10 @@ export function updateScenario(
   payload: {
     project_id?: string;
     name?: string;
+    description?: string | null;
     steps?: unknown[];
+    schedule_interval_ms?: number | null;
+    schedule_enabled?: boolean;
   },
 ): Promise<unknown> {
   return request(`/api/v1/scenarios/${id}`, {
@@ -207,6 +227,28 @@ export function triggerRun(payload: {
   });
 }
 
+/** Jalankan ulang scenario dari sebuah run yang gagal. */
+export function retryRun(runId: string): Promise<{ run_id?: string; id?: string; status?: string }> {
+  return request(`/api/v1/runs/${runId}/retry`, { method: "POST" });
+}
+
+export interface BulkRunResult {
+  triggered: Array<{ run_id: string; scenario_id: string; status: string }>;
+  skipped: Array<{ scenario_id: string; reason: string }>;
+}
+
+/** Jalankan banyak scenario: seluruh project, daftar terpilih, atau hanya yang gagal. */
+export function triggerBulkRun(payload: {
+  project_id?: string;
+  scenario_ids?: string[];
+  only_failed?: boolean;
+}): Promise<BulkRunResult> {
+  return request("/api/v1/runs/bulk", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 export function getRunStatus(runId: string): Promise<unknown> {
   return request(`/api/v1/runs/${runId}/status`);
 }
@@ -219,13 +261,33 @@ export function getReport(runId: string): Promise<unknown> {
   return request(`/api/v1/reports/${runId}`);
 }
 
+export interface ApiTestRun {
+  id: string;
+  method: string;
+  url: string;
+  status_code: number | null;
+  passed: boolean;
+  latency_ms: number;
+  request_headers: Record<string, string> | null;
+  request_body: unknown;
+  response_preview: string | null;
+  hsts: boolean;
+  x_frame_options: boolean;
+  x_content_type_options: boolean;
+  stack_trace_leak: boolean;
+  error_message: string | null;
+  created_at: string;
+}
+
 export function runApiTest(payload: {
   method: string;
   url: string;
   headers?: Record<string, string>;
   body?: unknown;
   expected_status?: number;
+  persist?: boolean;
 }): Promise<{
+  id: string | null;
   status: number;
   passed: boolean;
   latency_ms: number;
@@ -243,9 +305,21 @@ export function runApiTest(payload: {
   });
 }
 
+export function listApiTestHistory(limit = 50): Promise<ApiTestRun[]> {
+  return request(`/api/v1/api-test/history?limit=${limit}`);
+}
+
+export function clearApiTestHistory(): Promise<{ deleted: number }> {
+  return request("/api/v1/api-test/history", { method: "DELETE" });
+}
+
 export function runLoadTest(payload: {
   url: string;
   requests: number;
+  method?: string;
+  headers?: Record<string, string>;
+  body?: unknown;
+  concurrency?: number;
 }): Promise<{
   total: number;
   success_count: number;
@@ -253,6 +327,11 @@ export function runLoadTest(payload: {
   avg_latency_ms: number;
   min_latency_ms: number;
   max_latency_ms: number;
+  p50_latency_ms: number;
+  p95_latency_ms: number;
+  p99_latency_ms: number;
+  requests_per_sec: number;
+  duration_ms: number;
 }> {
   return request("/api/v1/api-test/load", {
     method: "POST",
