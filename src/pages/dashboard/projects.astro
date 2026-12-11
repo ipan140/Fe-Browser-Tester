@@ -1,0 +1,294 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout
+  title="Projects"
+  active="projects"
+  heading="Projects"
+  subtitle="Kelola daftar project aplikasi yang akan diuji."
+>
+  <div class="rounded-card border border-line bg-surface p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Projects</h2>
+        <p class="text-xs text-ink/60">Setiap project punya base URL dan environment variables sendiri.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="refresh-projects" type="button" class="text-sm font-medium text-brand hover:underline">
+          Refresh
+        </button>
+        <button
+          id="open-project-modal"
+          type="button"
+          class="rounded-lg bg-brand px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:opacity-90"
+        >
+          + Project Baru
+        </button>
+      </div>
+    </div>
+    <div id="projects-list" class="mt-4 space-y-3 text-sm text-ink/80">Memuat...</div>
+  </div>
+
+  <!-- Modal tambah/edit project -->
+  <div
+    id="project-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"
+    style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background-color: rgba(0, 0, 0, 0.5);"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="relative w-full max-w-lg rounded-card border border-line bg-surface p-6 text-ink shadow-xl">
+      <button
+        id="close-project-modal"
+        type="button"
+        aria-label="Tutup modal"
+        class="absolute top-4 right-4 rounded-lg p-1.5 text-ink/60 hover:bg-ink/5 hover:text-ink"
+      >
+        ✕
+      </button>
+      <h2 id="proj-modal-title" class="font-heading-flex text-lg font-semibold text-ink">Tambah Project</h2>
+      <form id="project-form" class="mt-4 space-y-4">
+        <div>
+          <label for="proj-name" class="block text-sm font-medium text-ink">Nama Project</label>
+          <input
+            id="proj-name"
+            type="text"
+            required
+            placeholder="My Web App"
+            class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+          />
+        </div>
+        <div>
+          <label for="proj-url" class="block text-sm font-medium text-ink">Base URL</label>
+          <input
+            id="proj-url"
+            type="url"
+            required
+            placeholder="https://example.com"
+            class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+          />
+        </div>
+        <div>
+          <label for="proj-env" class="block text-sm font-medium text-ink">Environment Variables (JSON)</label>
+          <textarea
+            id="proj-env"
+            rows="3"
+            class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none focus:ring-1 focus:ring-brand"
+            set:text={'{\n  "USER_LOGIN": "",\n  "PASS_LOGIN": ""\n}'}
+          ></textarea>
+          <p class="mt-1 text-[11px] text-ink/50">
+            Nilai disamarkan di UI, tapi dipakai server saat tes berjalan. Panggil di step dengan <code>{"{{USER_LOGIN}}"}</code>.
+          </p>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button
+            id="cancel-project-modal"
+            type="button"
+            class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+          >
+            Batal
+          </button>
+          <button
+            id="proj-submit-btn"
+            type="submit"
+            class="rounded-lg bg-brand px-5 py-2 text-sm font-medium text-white transition hover:opacity-90"
+          >
+            Simpan Project
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { createProject, deleteProject, invalidateApiCache, listProjects, updateProject } from "../../lib/api";
+  import {
+    confirmDelete,
+    gotoPage,
+    refreshIcons,
+    showError,
+    showInfoModal,
+    showToast,
+  } from "../../lib/admin-ui";
+
+  let editingProjectId: string | null = null;
+  const projModal = document.getElementById("project-modal");
+
+  function openProjectModal() {
+    projModal?.classList.remove("hidden");
+    projModal?.classList.add("flex");
+  }
+
+  function closeProjectModal() {
+    projModal?.classList.add("hidden");
+    projModal?.classList.remove("flex");
+    editingProjectId = null;
+    (document.getElementById("project-form") as HTMLFormElement | null)?.reset();
+    const titleEl = document.getElementById("proj-modal-title");
+    const submitBtn = document.getElementById("proj-submit-btn");
+    if (titleEl) titleEl.textContent = "Tambah Project";
+    if (submitBtn) submitBtn.textContent = "Simpan Project";
+  }
+
+  function startEditProject(p: any) {
+    editingProjectId = p.id;
+    const titleEl = document.getElementById("proj-modal-title");
+    const submitBtn = document.getElementById("proj-submit-btn");
+    const nameEl = document.getElementById("proj-name") as HTMLInputElement | null;
+    const urlEl = document.getElementById("proj-url") as HTMLInputElement | null;
+    const envEl = document.getElementById("proj-env") as HTMLTextAreaElement | null;
+    if (titleEl) titleEl.textContent = "Edit Project";
+    if (submitBtn) submitBtn.textContent = "Update Project";
+    if (nameEl) nameEl.value = p.name || "";
+    if (urlEl) urlEl.value = p.base_url || "";
+    // env_vars dari server sudah bertopeng; kirim balik apa adanya agar
+    // nilai lama dipertahankan oleh server.
+    if (envEl) envEl.value = JSON.stringify(p.env_vars || {}, null, 2);
+    openProjectModal();
+  }
+
+  async function loadProjects() {
+    const el = document.getElementById("projects-list");
+    if (!el) return;
+    el.textContent = "Memuat...";
+    try {
+      const projects = await listProjects();
+      if (projects.length === 0) {
+        el.textContent = "Belum ada project. Klik + Project Baru untuk menambahkan.";
+        return;
+      }
+      el.innerHTML = `
+        <div class="overflow-x-auto rounded-lg border border-line">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+              <tr>
+                <th class="border-b border-r border-line px-4 py-3">Aksi</th>
+                <th class="border-b border-r border-line px-4 py-3">Nama Project</th>
+                <th class="border-b border-r border-line px-4 py-3">Base URL</th>
+                <th class="border-b border-r border-line px-4 py-3">Env Vars</th>
+                <th class="border-b border-line px-4 py-3">ID</th>
+              </tr>
+            </thead>
+            <tbody id="projects-tbody" class="divide-y divide-line text-ink/80"></tbody>
+          </table>
+        </div>`;
+      const tbody = document.getElementById("projects-tbody");
+      if (!tbody) return;
+      for (const p of projects) {
+        const envCount = p.env_vars ? Object.keys(p.env_vars).length : 0;
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-ink/5 transition";
+        tr.innerHTML = `
+          <td class="border-r border-line px-4 py-3"></td>
+          <td class="border-r border-line px-4 py-3 font-medium text-ink">${p.name}</td>
+          <td class="border-r border-line px-4 py-3 text-ink/70">${p.base_url}</td>
+          <td class="border-r border-line px-4 py-3 text-xs text-ink/60">${envCount} variabel</td>
+          <td class="px-4 py-3 font-mono text-xs text-ink/60">${p.id}</td>
+        `;
+        const actionTd = tr.firstElementChild!;
+        const actions = document.createElement("div");
+        actions.className = "flex items-center gap-2";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.title = "Edit Project";
+        editBtn.className = "rounded p-1.5 text-ink/70 hover:bg-ink/10 hover:text-ink transition";
+        editBtn.innerHTML = `<i data-lucide="pencil" class="h-4 w-4"></i>`;
+        editBtn.addEventListener("click", () => startEditProject(p));
+
+        // Scenario & Runs sekarang halaman terpisah.
+        const scenBtn = document.createElement("button");
+        scenBtn.type = "button";
+        scenBtn.title = "Lihat Scenario project ini";
+        scenBtn.className = "rounded p-1.5 text-brand hover:bg-brand/10 transition";
+        scenBtn.innerHTML = `<i data-lucide="layers" class="h-4 w-4"></i>`;
+        scenBtn.addEventListener("click", () => gotoPage("scenarios", { project: p.id }));
+
+        const runBtn = document.createElement("button");
+        runBtn.type = "button";
+        runBtn.title = "Jalankan scenario project ini";
+        runBtn.className = "rounded p-1.5 text-emerald-600 hover:bg-emerald-50 transition";
+        runBtn.innerHTML = `<i data-lucide="play" class="h-4 w-4"></i>`;
+        runBtn.addEventListener("click", () => gotoPage("runs", { project: p.id }));
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.title = "Hapus Project";
+        del.className = "rounded p-1.5 text-red-600 hover:bg-red-50 transition";
+        del.innerHTML = `<i data-lucide="trash-2" class="h-4 w-4"></i>`;
+        del.addEventListener("click", async () => {
+          if (!(await confirmDelete(`Hapus project "${p.name}"?`))) return;
+          try {
+            await deleteProject(p.id);
+            showToast("success", "Project berhasil dihapus");
+            loadProjects();
+          } catch (err) {
+            showError(err instanceof Error ? err.message : "Gagal menghapus project");
+          }
+        });
+
+        const infoBtn = document.createElement("button");
+        infoBtn.type = "button";
+        infoBtn.title = "Detail Project";
+        infoBtn.className = "rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition";
+        infoBtn.innerHTML = `<i data-lucide="info" class="h-4 w-4"></i>`;
+        infoBtn.addEventListener("click", () => {
+          showInfoModal(
+            `Detail Project: ${p.name}`,
+            `<div class="space-y-2 text-xs">
+              <p><strong>Nama:</strong> ${p.name}</p>
+              <p><strong>Base URL:</strong> ${p.base_url}</p>
+              <p><strong>ID:</strong> <span class="font-mono">${p.id}</span></p>
+              <p><strong>Dibuat:</strong> ${new Date(p.created_at).toLocaleString("id-ID")}</p>
+            </div>`,
+          );
+        });
+
+        actions.append(infoBtn, editBtn, scenBtn, runBtn, del);
+        actionTd.appendChild(actions);
+        tbody.appendChild(tr);
+      }
+      refreshIcons();
+    } catch (err) {
+      el.textContent = err instanceof Error ? err.message : "Gagal memuat projects";
+    }
+  }
+
+  document.getElementById("open-project-modal")?.addEventListener("click", openProjectModal);
+  document.getElementById("close-project-modal")?.addEventListener("click", closeProjectModal);
+  document.getElementById("cancel-project-modal")?.addEventListener("click", closeProjectModal);
+  projModal?.addEventListener("click", (e) => {
+    if (e.target === projModal) closeProjectModal();
+  });
+
+  document.getElementById("project-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = (document.getElementById("proj-name") as HTMLInputElement).value;
+    const base_url = (document.getElementById("proj-url") as HTMLInputElement).value;
+    const envRaw = (document.getElementById("proj-env") as HTMLTextAreaElement | null)?.value || "{}";
+    try {
+      const env_vars = JSON.parse(envRaw);
+      if (editingProjectId) {
+        await updateProject(editingProjectId, { name, base_url, env_vars });
+        showToast("success", "Project berhasil diperbarui");
+      } else {
+        await createProject({ name, base_url, env_vars });
+        showToast("success", "Project berhasil ditambahkan");
+      }
+      closeProjectModal();
+      loadProjects();
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Gagal menyimpan project");
+    }
+  });
+
+  // Refresh manual melewati cache singkat agar data selalu terbaru.
+  document.getElementById("refresh-projects")?.addEventListener("click", () => {
+    invalidateApiCache();
+    loadProjects();
+  });
+
+  loadProjects();
+</script>

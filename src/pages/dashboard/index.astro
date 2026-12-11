@@ -1,0 +1,205 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout
+  title="Dashboard"
+  active="overview"
+  charts={true}
+  heading="Dashboard"
+  subtitle="Ringkasan projects, scenarios, dan laporan testing."
+>
+  <!-- Stat Cards -->
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Projects</p>
+        <span class="rounded-lg bg-blue-50 p-2 text-blue-600"><i data-lucide="folder-kanban" class="h-4 w-4"></i></span>
+      </div>
+      <p id="stat-projects" class="mt-3 text-3xl font-bold text-ink">0</p>
+    </div>
+    <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-purple-300 hover:shadow-md">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Scenarios</p>
+        <span class="rounded-lg bg-purple-50 p-2 text-purple-600"><i data-lucide="layers" class="h-4 w-4"></i></span>
+      </div>
+      <p id="stat-scenarios" class="mt-3 text-3xl font-bold text-ink">0</p>
+    </div>
+    <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Reports</p>
+        <span class="rounded-lg bg-brand/10 p-2 text-brand"><i data-lucide="file-bar-chart" class="h-4 w-4"></i></span>
+      </div>
+      <p id="stat-reports" class="mt-3 text-3xl font-bold text-ink">0</p>
+    </div>
+    <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Backend</p>
+        <span class="rounded-lg bg-emerald-50 p-2 text-emerald-600"><i data-lucide="activity" class="h-4 w-4"></i></span>
+      </div>
+      <p id="stat-be" class="mt-3 text-lg font-semibold text-emerald-600">Checking...</p>
+    </div>
+  </div>
+
+  <!-- Grafik ringkasan -->
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div class="rounded-card border border-line bg-surface p-6">
+      <h2 class="font-heading-flex text-lg font-semibold text-ink">Statistik Testing</h2>
+      <p class="text-xs text-ink/60">Ringkasan jumlah Projects, Scenarios, dan Reports</p>
+      <div id="overview-chart" class="mt-4"></div>
+    </div>
+    <div class="rounded-card border border-line bg-surface p-6">
+      <h2 class="font-heading-flex text-lg font-semibold text-ink">Pass Rate &amp; Status Reports</h2>
+      <p class="text-xs text-ink/60">Perbandingan hasil Passed vs Failed</p>
+      <div id="passrate-chart" class="mt-4"></div>
+    </div>
+  </div>
+
+  <!-- Tabel projects terbaru -->
+  <div class="rounded-card border border-line bg-surface p-6">
+    <div class="flex items-center justify-between">
+      <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Projects Terbaru</h2>
+      <button id="refresh-overview" type="button" class="text-sm font-medium text-brand hover:underline">
+        Refresh
+      </button>
+    </div>
+    <div class="mt-4 overflow-x-auto rounded-lg border border-line">
+      <table class="w-full border-collapse text-left text-sm">
+        <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+          <tr>
+            <th class="border-b border-r border-line px-4 py-3">Nama Project</th>
+            <th class="border-b border-r border-line px-4 py-3">Base URL</th>
+            <th class="border-b border-r border-line px-4 py-3">ID</th>
+            <th class="border-b border-line px-4 py-3">Dibuat</th>
+          </tr>
+        </thead>
+        <tbody id="overview-table-body" class="divide-y divide-line text-ink/80">
+          <tr>
+            <td colspan="4" class="px-4 py-4 text-center text-ink/50">Memuat data...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { healthCheck, invalidateApiCache, listProjects, listReports, listScenarios } from "../../lib/api";
+  import { showToast } from "../../lib/admin-ui";
+
+  let overviewChart: any = null;
+  let passrateChart: any = null;
+
+  function renderPassrateChart(passed: number, failed: number) {
+    const el = document.getElementById("passrate-chart");
+    const ApexChartsLib = (window as any).ApexCharts;
+    if (!el || !ApexChartsLib) return;
+    const options = {
+      chart: { type: "donut", height: 260 },
+      series: [passed, failed],
+      labels: ["Passed", "Failed"],
+      colors: ["#10b981", "#ef4444"],
+      legend: { position: "bottom" },
+      dataLabels: { enabled: true },
+    };
+    if (passrateChart) {
+      passrateChart.updateOptions(options);
+    } else {
+      passrateChart = new ApexChartsLib(el, options);
+      passrateChart.render();
+    }
+  }
+
+  function renderOverviewChart(projCount: number, scenCount: number, repCount: number) {
+    const chartEl = document.getElementById("overview-chart");
+    const ApexChartsLib = (window as any).ApexCharts;
+    if (!chartEl || !ApexChartsLib) return;
+
+    const options = {
+      chart: { type: "bar", height: 260, toolbar: { show: false } },
+      series: [{ name: "Total", data: [projCount, scenCount, repCount] }],
+      xaxis: { categories: ["Projects", "Scenarios", "Reports"] },
+      colors: ["#3b82f6", "#8b5cf6", "#ff4d24"],
+      plotOptions: { bar: { borderRadius: 6, columnWidth: "40%", distributed: true } },
+      legend: { show: false },
+      dataLabels: { enabled: true },
+    };
+
+    if (overviewChart) {
+      overviewChart.updateOptions(options);
+    } else {
+      overviewChart = new ApexChartsLib(chartEl, options);
+      overviewChart.render();
+    }
+  }
+
+  async function loadOverviewStats() {
+    try {
+      const [projects, scenarios, reports] = await Promise.all([
+        listProjects(),
+        listScenarios(),
+        listReports(),
+      ]);
+      const sp = document.getElementById("stat-projects");
+      const ss = document.getElementById("stat-scenarios");
+      const sr = document.getElementById("stat-reports");
+      if (sp) sp.textContent = String(projects.length);
+      if (ss) ss.textContent = String(scenarios.length);
+      if (sr) sr.textContent = String(reports.length);
+
+      renderOverviewChart(projects.length, scenarios.length, reports.length);
+      const repList = reports as any[];
+      const passedCnt = repList.filter((r) => r.status === "passed" || r.status === "completed").length;
+      const failedCnt = repList.filter((r) => r.status === "failed").length;
+      renderPassrateChart(passedCnt, failedCnt);
+
+      const tbody = document.getElementById("overview-table-body");
+      if (tbody) {
+        if (projects.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-ink/50">Belum ada project. Tambahkan di menu Projects.</td></tr>`;
+        } else {
+          tbody.innerHTML = projects
+            .map(
+              (p) => `
+            <tr class="hover:bg-ink/5 transition">
+              <td class="border-r border-line px-4 py-3 font-medium text-ink">${p.name}</td>
+              <td class="border-r border-line px-4 py-3 text-ink/70">${p.base_url}</td>
+              <td class="border-r border-line px-4 py-3 font-mono text-xs text-ink/60">${p.id}</td>
+              <td class="px-4 py-3 text-xs text-ink/60">${new Date(p.created_at).toLocaleDateString("id-ID")}</td>
+            </tr>`,
+            )
+            .join("");
+        }
+      }
+    } catch {
+      // abaikan bila salah satu endpoint gagal
+    }
+  }
+
+  async function checkBackend() {
+    const statBe = document.getElementById("stat-be");
+    try {
+      const res = await healthCheck();
+      if (statBe) {
+        statBe.textContent = "Online";
+        statBe.className = "mt-3 text-lg font-semibold text-emerald-600";
+      }
+      void res;
+    } catch {
+      if (statBe) {
+        statBe.textContent = "Offline";
+        statBe.className = "mt-3 text-lg font-semibold text-red-600";
+      }
+    }
+  }
+
+  document.getElementById("refresh-overview")?.addEventListener("click", () => {
+    // Paksa ambil ulang: lewati cache singkat supaya tombol Refresh selalu segar.
+    invalidateApiCache();
+    loadOverviewStats();
+    showToast("info", "Data dashboard diperbarui");
+  });
+
+  checkBackend();
+  loadOverviewStats();
+</script>

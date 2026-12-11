@@ -49,12 +49,69 @@ export function setAuth(auth: AuthResponse): void {
 export function clearAuth(): void {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  invalidateApiCache();
+}
+
+/* --------------------------------------------------------------------------
+ * Deduplikasi request
+ * --------------------------------------------------------------------------
+ * Beberapa komponen membutuhkan data yang sama pada saat halaman dimuat
+ * (mis. navbar memuat projects/scenarios/reports untuk notifikasi, sementara
+ * halaman Dashboard memuatnya untuk statistik). Tanpa lapisan ini, endpoint
+ * yang sama dipanggil dua kali (terlihat sebagai "dobel fetch" di Network tab).
+ *
+ * Dua mekanisme:
+ *  1. in-flight  — permintaan yang identik dan masih berjalan dipakai bersama,
+ *                  sehingga tidak ada request kedua selama yang pertama belum
+ *                  selesai. Berlaku untuk semua GET.
+ *  2. cache singkat — hasil GET yang ditandai cacheable disimpan beberapa saat
+ *                  agar pemanggilan berurutan (bukan bersamaan) juga tidak
+ *                  menghasilkan request baru. Dibatalkan setiap ada mutasi.
+ */
+
+type CacheEntry = {
+  at: number;
+  data: unknown;
+};
+
+const inflightRequests = new Map<string, Promise<unknown>>();
+const responseCache = new Map<string, CacheEntry>();
+
+/** Kunci memperhitungkan token agar data antar-user tidak tercampur. */
+function cacheKey(path: string): string {
+  return `${getToken() ?? "anon"}|${path}`;
+}
+
+/** Buang seluruh cache GET. Dipanggil otomatis setiap ada POST/PUT/PATCH/DELETE. */
+export function invalidateApiCache(): void {
+  responseCache.clear();
 }
 
 async function request<T>(
   path: string,
   options: RequestInit = {},
+  cacheTtlMs = 0,
 ): Promise<T> {
+  const method = (options.method ?? "GET").toUpperCase();
+  const isReadOnly = method === "GET" && !options.body;
+  const key = cacheKey(path);
+
+  if (isReadOnly) {
+    if (cacheTtlMs > 0) {
+      const hit = responseCache.get(key);
+      if (hit && Date.now() - hit.at < cacheTtlMs) {
+        return hit.data as T;
+      }
+    }
+    const pending = inflightRequests.get(key);
+    if (pending) {
+      return pending as Promise<T>;
+    }
+  } else {
+    // Mutasi bisa mengubah daftar mana pun → cache tidak lagi valid.
+    invalidateApiCache();
+  }
+
   const token = getToken();
   const headers = new Headers(options.headers || {});
   if (!headers.has("Content-Type") && options.body) {
@@ -64,28 +121,48 @@ async function request<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  const execute = async (): Promise<T> => {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers,
+    });
 
-  if (!res.ok) {
-    const text = await res.text();
-    let message = `HTTP ${res.status}`;
-    try {
-      const json = JSON.parse(text);
-      message = json.error || json.message || message;
-    } catch {
-      if (text) message = text;
+    if (!res.ok) {
+      const text = await res.text();
+      let message = `HTTP ${res.status}`;
+      try {
+        const json = JSON.parse(text);
+        message = json.error || json.message || message;
+      } catch {
+        if (text) message = text;
+      }
+      throw new Error(message);
     }
-    throw new Error(message);
+
+    if (res.status === 204) {
+      return undefined as T;
+    }
+
+    const data = (await res.json()) as T;
+    if (isReadOnly && cacheTtlMs > 0) {
+      responseCache.set(key, { at: Date.now(), data });
+    }
+    return data;
+  };
+
+  const promise = execute();
+
+  if (isReadOnly) {
+    inflightRequests.set(key, promise as Promise<unknown>);
+    // Bersihkan entri in-flight apa pun hasilnya (sukses maupun gagal)
+    // tanpa membuat promise baru yang tidak ditangani.
+    promise.then(
+      () => inflightRequests.delete(key),
+      () => inflightRequests.delete(key),
+    );
   }
 
-  if (res.status === 204) {
-    return undefined as T;
-  }
-
-  return res.json() as Promise<T>;
+  return promise;
 }
 
 export function healthCheck(): Promise<{ status: string; service: string }> {
@@ -128,8 +205,11 @@ export async function updateProfile(payload: {
   });
 }
 
+/** TTL cache untuk daftar: cukup untuk menggabungkan pemanggilan saat page load. */
+const LIST_CACHE_TTL_MS = 3000;
+
 export function listProjects(): Promise<Project[]> {
-  return request("/api/v1/projects");
+  return request("/api/v1/projects", {}, LIST_CACHE_TTL_MS);
 }
 
 export function createProject(payload: {
@@ -178,7 +258,7 @@ export interface Scenario {
 }
 
 export function listScenarios(): Promise<unknown[]> {
-  return request("/api/v1/scenarios");
+  return request("/api/v1/scenarios", {}, LIST_CACHE_TTL_MS);
 }
 
 export function createScenario(payload: {
@@ -254,7 +334,7 @@ export function getRunStatus(runId: string): Promise<unknown> {
 }
 
 export function listReports(): Promise<unknown[]> {
-  return request("/api/v1/reports");
+  return request("/api/v1/reports", {}, LIST_CACHE_TTL_MS);
 }
 
 export function getReport(runId: string): Promise<unknown> {
@@ -265,6 +345,8 @@ export interface ApiTestRun {
   id: string;
   method: string;
   url: string;
+  /** Origin API pemilik request (mis. `http://localhost:7011`). */
+  base_origin: string | null;
   status_code: number | null;
   passed: boolean;
   latency_ms: number;
@@ -305,12 +387,21 @@ export function runApiTest(payload: {
   });
 }
 
-export function listApiTestHistory(limit = 50): Promise<ApiTestRun[]> {
-  return request(`/api/v1/api-test/history?limit=${limit}`);
+export function listApiTestHistory(limit = 50, origin?: string | null): Promise<ApiTestRun[]> {
+  // `origin` membatasi riwayat ke satu API, agar collection yang dibuka tidak
+  // menampilkan request milik API lain.
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (origin) params.set("origin", origin);
+  return request(`/api/v1/api-test/history?${params.toString()}`);
 }
 
-export function clearApiTestHistory(): Promise<{ deleted: number }> {
-  return request("/api/v1/api-test/history", { method: "DELETE" });
+export function clearApiTestHistory(origin?: string | null): Promise<{ deleted: number }> {
+  // `origin` membatasi penghapusan ke satu API, agar "Hapus Riwayat" di dalam
+  // sebuah collection tidak ikut menghapus riwayat API lain.
+  const params = new URLSearchParams();
+  if (origin) params.set("origin", origin);
+  const qs = params.toString();
+  return request(`/api/v1/api-test/history${qs ? `?${qs}` : ""}`, { method: "DELETE" });
 }
 
 export function runLoadTest(payload: {

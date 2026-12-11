@@ -1,0 +1,217 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout
+  title="Test Runs"
+  active="runs"
+  heading="Test Runs"
+  subtitle="Pantau progres eksekusi pengujian browser otomatis."
+>
+  <!-- Status run -->
+  <div class="rounded-card border border-line bg-surface p-6">
+    <h2 class="font-heading-flex text-lg font-semibold text-ink">Status Test Run</h2>
+    <p class="mt-1 text-xs text-ink/60">Progress eksekusi pengujian browser otomatis dari Backend.</p>
+
+    <div id="run-loading" class="mt-6 hidden flex-col items-center justify-center gap-3 rounded-card border border-line bg-ink/5 py-10">
+      <div class="h-8 w-8 animate-spin rounded-full border-4 border-brand/20 border-t-brand"></div>
+      <p class="text-sm font-medium text-ink/70">Menyiapkan browser &amp; memulai pengujian...</p>
+    </div>
+
+    <div id="run-status-card" class="mt-6 hidden rounded-card border border-line bg-surface p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span id="run-spinner" class="inline-block h-3 w-3 animate-pulse rounded-full bg-brand"></span>
+          <div>
+            <p class="text-xs text-ink/60">
+              Run ID: <span id="run-id-text" class="font-mono text-ink"></span>
+            </p>
+            <p id="run-step-text" class="mt-0.5 text-sm font-semibold text-ink">
+              Memulai eksekusi...
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="run-pct-text" class="font-mono text-xs font-semibold text-ink/70">0%</span>
+          <span id="run-badge" class="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold uppercase text-brand">
+            running
+          </span>
+        </div>
+      </div>
+      <div class="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
+        <div id="run-progress-bar" class="h-full rounded-full bg-brand transition-all duration-300" style="width: 8%;"></div>
+      </div>
+      <div id="run-steps-list" class="mt-4 space-y-1.5"></div>
+      <div
+        id="run-log"
+        class="mt-3 max-h-36 space-y-1 overflow-y-auto rounded-lg bg-ink/5 p-3 font-mono text-xs text-ink/70"
+      ></div>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { getReport, getRunStatus, listScenarios, triggerRun } from "../../lib/api";
+  import { gotoPage, queryParam, showError } from "../../lib/admin-ui";
+
+  let pollTimer: number | null = null;
+  let currentRunSteps: any[] = [];
+
+  function renderRunStepsList(cur: number, status: string) {
+    const listEl = document.getElementById("run-steps-list");
+    if (!listEl || currentRunSteps.length === 0) return;
+    const isDone = status === "passed" || status === "completed";
+    const isFailed = status === "failed";
+
+    listEl.innerHTML = currentRunSteps
+      .map((step, idx) => {
+        let icon = "○";
+        let cls = "text-ink/40";
+        if (isDone || idx < cur) {
+          icon = "✓";
+          cls = "text-emerald-600 font-medium";
+        } else if (idx === cur && isFailed) {
+          icon = "✕";
+          cls = "text-red-600 font-medium";
+        } else if (idx === cur) {
+          icon = "●";
+          cls = "text-brand font-medium";
+        }
+        const label = step.selector || step.path || (step.ms ? `${step.ms}ms` : "");
+        return `<div class="flex items-center justify-between rounded border border-line/60 px-3 py-1.5 text-xs ${cls}">
+          <span>${icon} Step ${idx + 1}: <code class="font-mono">${step.action}</code> ${label ? `— ${label}` : ""}</span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function updateRunCard(data: any, resetLog = false) {
+    const card = document.getElementById("run-status-card");
+    const idEl = document.getElementById("run-id-text");
+    const stepEl = document.getElementById("run-step-text");
+    const pctEl = document.getElementById("run-pct-text");
+    const badgeEl = document.getElementById("run-badge");
+    const barEl = document.getElementById("run-progress-bar");
+    const spinnerEl = document.getElementById("run-spinner");
+    const logEl = document.getElementById("run-log");
+
+    card?.classList.remove("hidden");
+    const runId = data.run_id || data.id || "-";
+    const status = data.status || "running";
+    const cur = Number(data.current_step ?? 0);
+    const total = Math.max(1, Number(data.total_steps ?? 1));
+    const isDone = status === "passed" || status === "completed";
+    const pct = isDone ? 100 : Math.max(8, Math.min(100, Math.round((cur / total) * 100)));
+
+    if (idEl) idEl.textContent = runId;
+    if (stepEl) stepEl.textContent = isDone ? `Selesai (${total} langkah)` : `Menjalankan step ${cur} dari ${total}`;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (barEl) barEl.style.width = `${pct}%`;
+
+    if (spinnerEl) {
+      spinnerEl.className = isDone
+        ? "inline-block h-3 w-3 rounded-full bg-emerald-500"
+        : status === "failed"
+          ? "inline-block h-3 w-3 rounded-full bg-red-500"
+          : "inline-block h-3 w-3 animate-pulse rounded-full bg-brand";
+    }
+
+    if (badgeEl) {
+      badgeEl.textContent = status;
+      badgeEl.className = isDone
+        ? "rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold uppercase text-emerald-700"
+        : status === "failed"
+          ? "rounded-full bg-red-100 px-3 py-1 text-xs font-semibold uppercase text-red-700"
+          : "rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold uppercase text-brand";
+    }
+
+    if (logEl) {
+      if (resetLog) logEl.innerHTML = "";
+      const time = new Date().toLocaleTimeString("id-ID");
+      const line = document.createElement("div");
+      line.textContent = `[${time}] status=${status} • step=${cur}/${total}`;
+      logEl.appendChild(line);
+      if (data.error) {
+        const errLine = document.createElement("div");
+        errLine.className = "text-red-600";
+        errLine.textContent = `Error: ${data.error}`;
+        logEl.appendChild(errLine);
+      }
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    renderRunStepsList(cur, status);
+  }
+
+  async function startScenarioRun(scenarioId: string) {
+    if (!scenarioId) return;
+    if (pollTimer) clearInterval(pollTimer);
+    const loadingEl = document.getElementById("run-loading");
+    const cardEl = document.getElementById("run-status-card");
+    loadingEl?.classList.remove("hidden");
+    loadingEl?.classList.add("flex");
+    cardEl?.classList.add("hidden");
+    try {
+      const scenarios = (await listScenarios()) as any[];
+      const found = scenarios.find((s) => s.id === scenarioId);
+      currentRunSteps = Array.isArray(found?.steps) ? found.steps : [];
+
+      const res = (await triggerRun({ scenario_id: scenarioId })) as any;
+      loadingEl?.classList.add("hidden");
+      loadingEl?.classList.remove("flex");
+      updateRunCard(res, true);
+      const runId = res.run_id || res.id;
+      if (!runId) return;
+
+      let errCount = 0;
+      pollTimer = window.setInterval(async () => {
+        try {
+          const st = (await getRunStatus(runId)) as any;
+          errCount = 0;
+          updateRunCard(st, false);
+          if (st.status !== "running" && st.status !== "queued") {
+            if (pollTimer) clearInterval(pollTimer);
+            setTimeout(() => gotoPage("reports"), 1500);
+            return;
+          }
+        } catch {
+          errCount++;
+        }
+
+        try {
+          const rep = (await getReport(runId)) as any;
+          const repStatus = rep?.run?.status ?? rep?.status;
+          if (rep && repStatus && repStatus !== "running" && repStatus !== "queued") {
+            updateRunCard(
+              {
+                run_id: runId,
+                status: repStatus,
+                current_step: currentRunSteps.length,
+                total_steps: currentRunSteps.length,
+                error: rep?.run?.error_message ?? rep?.error_message,
+              },
+              false,
+            );
+            if (pollTimer) clearInterval(pollTimer);
+            setTimeout(() => gotoPage("reports"), 1500);
+          }
+        } catch {
+          if (errCount >= 10 && pollTimer) clearInterval(pollTimer);
+        }
+      }, 1500);
+    } catch (err) {
+      loadingEl?.classList.add("hidden");
+      loadingEl?.classList.remove("flex");
+      showError(err instanceof Error ? err.message : "Gagal menjalankan test");
+    }
+  }
+
+  // Halaman ini hanya menampilkan progres. Run dipicu dari:
+  // - tombol ▶ pada tabel Scenarios  → /dashboard/runs?scenario=<id>&autostart=1
+  // - tombol ▶ pada tabel Projects   → /dashboard/scenarios?project=<id>
+  const deepScenario = queryParam("scenario");
+  if (deepScenario) {
+    if (queryParam("autostart") === "1") {
+      await startScenarioRun(deepScenario);
+    }
+  }
+</script>

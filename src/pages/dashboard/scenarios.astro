@@ -1,0 +1,880 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout
+  title="Scenarios"
+  active="scenarios"
+  heading="Scenarios"
+  subtitle="Kelola skenario pengujian browser dan jadwal otomatisnya."
+>
+  <div class="rounded-card border border-line bg-surface p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Scenarios</h2>
+        <p id="scenarios-scope" class="text-xs text-ink/60">Kelola skenario pengujian browser Anda.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="refresh-scenarios" type="button" class="text-sm font-medium text-brand hover:underline">
+          Refresh
+        </button>
+        <button
+          id="run-all-scenarios"
+          type="button"
+          class="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink transition hover:bg-ink/5"
+          title="Jalankan semua scenario yang tampil"
+        >
+          ▶ Run Semua
+        </button>
+        <button
+          id="rerun-failed-scenarios"
+          type="button"
+          class="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink transition hover:bg-ink/5"
+          title="Jalankan ulang hanya scenario yang terakhir gagal"
+        >
+          ↻ Re-run Failed
+        </button>
+        <button
+          id="open-scenario-modal"
+          type="button"
+          class="rounded-lg bg-brand px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:opacity-90"
+        >
+          + Scenario Baru
+        </button>
+      </div>
+    </div>
+    <div id="scenarios-list" class="mt-4 space-y-3 text-sm text-ink/80">Memuat...</div>
+  </div>
+
+  <!-- Modal tambah/edit scenario + visual step editor -->
+  <div
+    id="scenario-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"
+    style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background-color: rgba(0, 0, 0, 0.5);"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-card border border-line bg-surface p-6 text-ink shadow-xl">
+      <button
+        id="close-scenario-modal"
+        type="button"
+        aria-label="Tutup modal"
+        class="absolute top-4 right-4 rounded-lg p-1.5 text-ink/60 hover:bg-ink/5 hover:text-ink"
+      >
+        ✕
+      </button>
+      <h2 id="scen-modal-title" class="font-heading-flex text-lg font-semibold text-ink">
+        Tambah Scenario
+      </h2>
+      <form id="scenario-form" class="mt-4 space-y-4">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="scen-project-id" class="block text-sm font-medium text-ink">Project</label>
+            <select
+              id="scen-project-id"
+              required
+              class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+            >
+              <option value="">Pilih Project...</option>
+            </select>
+          </div>
+          <div>
+            <label for="scen-name" class="block text-sm font-medium text-ink">Nama Scenario</label>
+            <input
+              id="scen-name"
+              type="text"
+              required
+              placeholder="Login Flow Check"
+              class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+            />
+          </div>
+        </div>
+        <div>
+          <label for="scen-schedule" class="block text-sm font-medium text-ink">Jadwal Otomatis</label>
+          <select
+            id="scen-schedule"
+            class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+          >
+            <option value="">Manual (Tidak dijadwalkan)</option>
+            <option value="900000">Setiap 15 Menit</option>
+            <option value="3600000">Setiap 1 Jam</option>
+            <option value="21600000">Setiap 6 Jam</option>
+            <option value="86400000">Setiap 24 Jam (Harian)</option>
+          </select>
+          <p class="mt-1 text-[11px] text-ink/50">
+            Jadwal berjalan di server dan memicu tes otomatis sesuai interval.
+          </p>
+        </div>
+
+        <!-- Visual Step Editor -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-medium text-ink">Langkah Pengujian</p>
+              <p class="text-[11px] text-ink/50">Susun langkah dengan form — tanpa menulis JSON.</p>
+            </div>
+            <div class="flex items-center gap-1 rounded-lg border border-line bg-ink/5 p-0.5">
+              <button
+                type="button"
+                data-step-mode="visual"
+                class="step-mode-btn rounded-md px-2.5 py-1 text-xs font-medium transition"
+              >
+                Visual
+              </button>
+              <button
+                type="button"
+                data-step-mode="json"
+                class="step-mode-btn rounded-md px-2.5 py-1 text-xs font-medium transition"
+              >
+                JSON
+              </button>
+            </div>
+          </div>
+
+          <div id="step-visual-panel" class="mt-2">
+            <div id="step-list" class="space-y-2"></div>
+            <p id="step-empty" class="rounded-lg border border-dashed border-line px-3 py-6 text-center text-xs text-ink/50">
+              Belum ada langkah. Tambahkan dari tombol di bawah.
+            </p>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <select
+                id="step-add-action"
+                class="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+              >
+              </select>
+              <button
+                id="step-add-btn"
+                type="button"
+                class="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
+              >
+                + Tambah Langkah
+              </button>
+              <span id="step-count-label" class="text-[11px] text-ink/50">0 langkah</span>
+            </div>
+          </div>
+
+          <div id="step-json-panel" class="mt-2 hidden">
+            <textarea
+              id="scen-steps"
+              rows="8"
+              class="w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none focus:ring-1 focus:ring-brand"
+              spellcheck="false"
+            ></textarea>
+            <p id="step-json-error" class="mt-1 hidden text-[11px] text-red-600"></p>
+          </div>
+
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              id="download-csv-template"
+              type="button"
+              class="rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink/80 hover:bg-ink/5"
+            >
+              ↓ Template Excel (CSV)
+            </button>
+            <label
+              for="import-scen-file"
+              class="cursor-pointer rounded-md border border-brand/40 bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand/20"
+            >
+              ↑ Import JSON / CSV
+            </label>
+            <input id="import-scen-file" type="file" accept=".json,.csv" class="hidden" />
+          </div>
+
+          <p class="mt-1 text-[11px] text-ink/50">
+            Gunakan CSS selector standar (contoh: <code>button[type='submit']</code>, <code>a[href*='dashboard']</code>, <code>#id</code>), bukan <code>text=...</code>.
+            Pakai <code>{"{{NAMA_VAR}}"}</code> untuk mengambil nilai dari Environment Variables project.
+          </p>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button
+            id="scen-cancel-btn"
+            type="button"
+            class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+          >
+            Batal
+          </button>
+          <button
+            id="scen-submit-btn"
+            type="submit"
+            class="rounded-lg bg-brand px-5 py-2 text-sm font-medium text-white transition hover:opacity-90"
+          >
+            Simpan Scenario
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { createScenario, deleteScenario, invalidateApiCache, listProjects, listScenarios, triggerBulkRun, updateScenario } from "../../lib/api";
+  import {
+    confirmDelete,
+    escapeHtml,
+    gotoPage,
+    queryParam,
+    refreshIcons,
+    showError,
+    showInfoModal,
+    showToast,
+  } from "../../lib/admin-ui";
+  import {
+    getActionDef,
+    groupedActions,
+    makeStep,
+    parseSteps,
+    serializeSteps,
+    summarize,
+    toneClass,
+    type Step,
+  } from "../../lib/steps";
+
+  // Project terpilih dibawa lewat ?project=<id> dari halaman Projects.
+  const selectedProjectFilter: string | null = queryParam("project");
+
+  function updateScope() {
+    const el = document.getElementById("scenarios-scope");
+    if (!el) return;
+    el.textContent = selectedProjectFilter
+      ? "Menampilkan scenario untuk project terpilih saja."
+      : "Kelola skenario pengujian browser Anda.";
+  }
+
+  async function populateProjectSelect() {
+    const sel = document.getElementById("scen-project-id") as HTMLSelectElement | null;
+    if (!sel) return;
+    const current = sel.value || selectedProjectFilter || "";
+    try {
+      const projects = await listProjects();
+      sel.innerHTML =
+        `<option value="">Pilih Project...</option>` +
+        projects.map((p) => `<option value="${p.id}">${p.name} (${p.base_url})</option>`).join("");
+      if (current) sel.value = current;
+    } catch {
+      // abaikan
+    }
+  }
+
+  async function loadScenarios() {
+    await populateProjectSelect();
+    updateScope();
+    const el = document.getElementById("scenarios-list");
+    if (!el) return;
+    el.textContent = "Memuat...";
+    try {
+      const allItems = (await listScenarios()) as any[];
+      const items = selectedProjectFilter
+        ? allItems.filter((s) => s.project_id === selectedProjectFilter)
+        : allItems;
+      if (items.length === 0) {
+        el.textContent = selectedProjectFilter
+          ? "Belum ada scenario untuk project ini."
+          : "Belum ada scenario. Silakan buat dengan tombol + Scenario Baru.";
+        return;
+      }
+      el.innerHTML = `
+        <div class="overflow-x-auto rounded-lg border border-line">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+              <tr>
+                <th class="border-b border-r border-line px-4 py-3">Aksi</th>
+                <th class="border-b border-r border-line px-4 py-3">Nama Scenario</th>
+                <th class="border-b border-r border-line px-4 py-3">Steps</th>
+                <th class="border-b border-r border-line px-4 py-3">Jadwal</th>
+                <th class="border-b border-line px-4 py-3">ID</th>
+              </tr>
+            </thead>
+            <tbody id="scenarios-tbody" class="divide-y divide-line text-ink/80"></tbody>
+          </table>
+        </div>`;
+      const tbody = document.getElementById("scenarios-tbody");
+      if (!tbody) return;
+      for (const s of items) {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-ink/5 transition";
+        const stepsCount = Array.isArray(s.steps) ? s.steps.length : 0;
+        // Ringkas jadwal: manual atau interval + waktu berikutnya.
+        let scheduleCell = `<span class="text-[11px] text-ink/40">Manual</span>`;
+        if (s.schedule_enabled && s.schedule_interval_ms) {
+          const mins = Math.round(Number(s.schedule_interval_ms) / 60000);
+          const label =
+            mins >= 1440
+              ? `${Math.round(mins / 1440)} hari`
+              : mins >= 60
+                ? `${Math.round(mins / 60)} jam`
+                : `${mins} menit`;
+          const next = s.next_run_at
+            ? new Date(s.next_run_at).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })
+            : "—";
+          scheduleCell = `<span class="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">tiap ${label}</span>
+            <p class="mt-0.5 text-[10px] text-ink/50">berikut: ${next}</p>`;
+        }
+        tr.innerHTML = `
+          <td class="border-r border-line px-4 py-3"></td>
+          <td class="border-r border-line px-4 py-3 font-medium text-ink">${s.name || "Scenario"}</td>
+          <td class="border-r border-line px-4 py-3 text-xs text-ink/70">${stepsCount} step</td>
+          <td class="border-r border-line px-4 py-3">${scheduleCell}</td>
+          <td class="px-4 py-3 font-mono text-xs text-ink/60">${s.id}</td>
+        `;
+        const actionTd = tr.firstElementChild!;
+        const actions = document.createElement("div");
+        actions.className = "flex items-center gap-2";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.title = "Edit Scenario";
+        editBtn.className = "rounded p-1.5 text-ink/70 hover:bg-ink/10 hover:text-ink transition";
+        editBtn.innerHTML = `<i data-lucide="pencil" class="h-4 w-4"></i>`;
+        editBtn.addEventListener("click", () => startEditScenario(s));
+
+        const cloneBtn = document.createElement("button");
+        cloneBtn.type = "button";
+        cloneBtn.title = "Duplikat Scenario";
+        cloneBtn.className = "rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition";
+        cloneBtn.innerHTML = `<i data-lucide="copy" class="h-4 w-4"></i>`;
+        cloneBtn.addEventListener("click", async () => {
+          try {
+            await createScenario({
+              project_id: s.project_id,
+              name: `${s.name || "Scenario"} (Copy)`,
+              steps: s.steps || [],
+            });
+            showToast("success", "Scenario berhasil diduplikat");
+            loadScenarios();
+          } catch (err) {
+            showError(err instanceof Error ? err.message : "Gagal menduplikat scenario");
+          }
+        });
+
+        const exportBtn = document.createElement("button");
+        exportBtn.type = "button";
+        exportBtn.title = "Export JSON";
+        exportBtn.className = "rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition";
+        exportBtn.innerHTML = `<i data-lucide="download" class="h-4 w-4"></i>`;
+        exportBtn.addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify(s.steps || [], null, 2)], {
+            type: "application/json;charset=utf-8",
+          });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `${(s.name || "scenario").replace(/\s+/g, "-").toLowerCase()}.json`;
+          a.click();
+        });
+
+        // Run sekarang pindah ke halaman Runs, dengan scenario terpilih.
+        const runBtn = document.createElement("button");
+        runBtn.type = "button";
+        runBtn.title = "Run Test";
+        runBtn.className = "rounded p-1.5 text-brand hover:bg-brand/10 transition";
+        runBtn.innerHTML = `<i data-lucide="play" class="h-4 w-4"></i>`;
+        runBtn.addEventListener("click", () => {
+          gotoPage("runs", { scenario: s.id, autostart: "1" });
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.title = "Hapus Scenario";
+        delBtn.className = "rounded p-1.5 text-red-600 hover:bg-red-50 transition";
+        delBtn.innerHTML = `<i data-lucide="trash-2" class="h-4 w-4"></i>`;
+        delBtn.addEventListener("click", async () => {
+          if (!(await confirmDelete(`Hapus scenario "${s.name || "Scenario"}"?`))) return;
+          try {
+            await deleteScenario(s.id);
+            showToast("success", "Scenario berhasil dihapus");
+            loadScenarios();
+          } catch (err) {
+            showError(err instanceof Error ? err.message : "Gagal menghapus scenario");
+          }
+        });
+
+        const infoBtn = document.createElement("button");
+        infoBtn.type = "button";
+        infoBtn.title = "Detail Scenario";
+        infoBtn.className = "rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition";
+        infoBtn.innerHTML = `<i data-lucide="info" class="h-4 w-4"></i>`;
+        infoBtn.addEventListener("click", () => {
+          const stepsJson = escapeHtml(JSON.stringify(s.steps || [], null, 2));
+          showInfoModal(
+            `Detail Scenario: ${s.name || "Scenario"}`,
+            `<div class="space-y-2 text-xs">
+              <p><strong>Nama:</strong> ${s.name || "-"}</p>
+              <p><strong>ID:</strong> <span class="font-mono">${s.id}</span></p>
+              <p><strong>Project ID:</strong> <span class="font-mono">${s.project_id || "-"}</span></p>
+              <p><strong>Jadwal:</strong> ${
+                s.schedule_enabled ? `tiap ${Math.round(Number(s.schedule_interval_ms || 0) / 60000)} menit` : "Manual"
+              }</p>
+              <p><strong>Steps (${Array.isArray(s.steps) ? s.steps.length : 0}):</strong></p>
+              <pre class="max-h-48 overflow-auto rounded bg-ink/5 p-2 font-mono text-[11px]">${stepsJson}</pre>
+            </div>`,
+          );
+        });
+
+        actions.append(infoBtn, editBtn, cloneBtn, exportBtn, runBtn, delBtn);
+        actionTd.appendChild(actions);
+        tbody.appendChild(tr);
+      }
+      refreshIcons();
+    } catch (err) {
+      el.textContent = err instanceof Error ? err.message : "Gagal memuat scenarios";
+    }
+  }
+
+  /* ------------------------------------------------------------------
+   * Visual Step Editor
+   * ---------------------------------------------------------------- */
+  let stepEditorSteps: Step[] = [];
+  let stepEditorMode: "visual" | "json" = "visual";
+
+  const stepListEl = () => document.getElementById("step-list");
+  const stepEmptyEl = () => document.getElementById("step-empty");
+  const stepCountEl = () => document.getElementById("step-count-label");
+  const stepJsonEl = () => document.getElementById("scen-steps") as HTMLTextAreaElement | null;
+
+  function syncJsonFromSteps() {
+    const ta = stepJsonEl();
+    if (ta) ta.value = serializeSteps(stepEditorSteps);
+    document.getElementById("step-json-error")?.classList.add("hidden");
+  }
+
+  function updateStepChrome() {
+    stepEmptyEl()?.classList.toggle("hidden", stepEditorSteps.length > 0);
+    const count = stepCountEl();
+    if (count) count.textContent = `${stepEditorSteps.length} langkah`;
+  }
+
+  function renderStepList() {
+    const list = stepListEl();
+    if (!list) return;
+    list.innerHTML = "";
+    updateStepChrome();
+
+    stepEditorSteps.forEach((step, index) => {
+      const def = getActionDef(String(step.action));
+      const card = document.createElement("div");
+      card.className = "rounded-lg border border-line bg-surface p-3 transition hover:border-line-strong";
+      card.dataset.stepIndex = String(index);
+
+      const header = document.createElement("div");
+      header.className = "flex flex-wrap items-center justify-between gap-2";
+      header.innerHTML = `
+        <div class="flex min-w-0 items-center gap-2">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink/5 text-[11px] font-bold text-ink/60">${index + 1}</span>
+          <span class="shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${toneClass(String(step.action))}">
+            ${escapeHtml(def?.label ?? String(step.action))}
+          </span>
+          <span class="truncate font-mono text-[11px] text-ink/50">${escapeHtml(summarize(step))}</span>
+        </div>
+        <div class="flex shrink-0 items-center gap-1">
+          <button type="button" data-move="up" title="Naikkan" class="rounded p-1 text-ink/50 hover:bg-ink/10 hover:text-ink disabled:opacity-30" ${index === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" data-move="down" title="Turunkan" class="rounded p-1 text-ink/50 hover:bg-ink/10 hover:text-ink disabled:opacity-30" ${index === stepEditorSteps.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" data-remove title="Hapus langkah" class="rounded p-1 text-red-600 hover:bg-red-50">✕</button>
+        </div>`;
+      card.appendChild(header);
+
+      if (def && def.fields.length > 0) {
+        const body = document.createElement("div");
+        body.className = "mt-2.5 grid gap-2 sm:grid-cols-2";
+
+        for (const field of def.fields) {
+          const wrap = document.createElement("div");
+          wrap.className = field.width === "half" ? "" : "sm:col-span-2";
+          const id = `step-${index}-${field.key}`;
+          const current = step[field.key];
+
+          const label = document.createElement("label");
+          label.className = "block text-[11px] font-medium text-ink/60";
+          label.setAttribute("for", id);
+          label.textContent = field.label;
+          wrap.appendChild(label);
+
+          let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+          if (field.type === "select") {
+            const sel = document.createElement("select");
+            sel.id = id;
+            sel.className =
+              "mt-0.5 w-full rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-brand focus:outline-none";
+            for (const opt of field.options ?? []) {
+              const o = document.createElement("option");
+              o.value = opt.value;
+              o.textContent = opt.label;
+              sel.appendChild(o);
+            }
+            sel.value = String(current ?? field.options?.[0]?.value ?? "");
+            input = sel;
+          } else if (field.type === "textarea") {
+            const ta = document.createElement("textarea");
+            ta.id = id;
+            ta.rows = 3;
+            ta.spellcheck = false;
+            ta.className =
+              "mt-0.5 w-full rounded-md border border-line bg-ink/5 px-2 py-1.5 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none";
+            ta.value = String(current ?? "");
+            ta.placeholder = field.placeholder ?? "";
+            input = ta;
+          } else {
+            const inp = document.createElement("input");
+            inp.id = id;
+            inp.type = field.type === "number" ? "number" : "text";
+            inp.className =
+              "mt-0.5 w-full rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink focus:border-brand focus:outline-none";
+            inp.value = current === undefined || current === null ? "" : String(current);
+            inp.placeholder = field.placeholder ?? "";
+            input = inp;
+          }
+
+          input.addEventListener("input", () => {
+            const raw = (input as HTMLInputElement).value;
+            if (field.type === "number") {
+              if (raw === "") {
+                if (field.optional) delete step[field.key];
+                else step[field.key] = 0;
+              } else {
+                step[field.key] = Number(raw);
+              }
+            } else if (field.optional && raw.trim() === "") {
+              delete step[field.key];
+            } else {
+              step[field.key] = raw;
+            }
+            const summaryEl = card.querySelector("span.font-mono");
+            if (summaryEl) summaryEl.textContent = summarize(step);
+            syncJsonFromSteps();
+          });
+          input.addEventListener("change", () => syncJsonFromSteps());
+
+          wrap.appendChild(input);
+
+          if (field.help) {
+            const help = document.createElement("p");
+            help.className = "mt-0.5 text-[10px] text-ink/40";
+            help.textContent = field.help;
+            wrap.appendChild(help);
+          }
+          body.appendChild(wrap);
+        }
+        card.appendChild(body);
+      } else if (!def) {
+        const warn = document.createElement("p");
+        warn.className = "mt-2 text-[11px] text-amber-600";
+        warn.textContent = `Aksi "${String(step.action)}" belum dikenal editor. Ubah lewat mode JSON.`;
+        card.appendChild(warn);
+      } else {
+        const note = document.createElement("p");
+        note.className = "mt-2 text-[11px] text-ink/50";
+        note.textContent = "Tidak ada konfigurasi tambahan.";
+        card.appendChild(note);
+      }
+
+      card.querySelectorAll("[data-move]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const dir = (btn as HTMLElement).dataset.move;
+          const to = dir === "up" ? index - 1 : index + 1;
+          if (to < 0 || to >= stepEditorSteps.length) return;
+          const [moved] = stepEditorSteps.splice(index, 1);
+          stepEditorSteps.splice(to, 0, moved);
+          renderStepList();
+          syncJsonFromSteps();
+        });
+      });
+      card.querySelector("[data-remove]")?.addEventListener("click", () => {
+        stepEditorSteps.splice(index, 1);
+        renderStepList();
+        syncJsonFromSteps();
+      });
+
+      list.appendChild(card);
+    });
+  }
+
+  function populateStepActionSelect() {
+    const sel = document.getElementById("step-add-action") as HTMLSelectElement | null;
+    if (!sel) return;
+    sel.innerHTML = "";
+    for (const group of groupedActions()) {
+      const og = document.createElement("optgroup");
+      og.label = group.group;
+      for (const item of group.items) {
+        const o = document.createElement("option");
+        o.value = item.action;
+        o.textContent = item.label;
+        og.appendChild(o);
+      }
+      sel.appendChild(og);
+    }
+  }
+
+  function setStepMode(mode: "visual" | "json") {
+    // Validasi dulu SEBELUM mengubah panel: JSON rusak tidak boleh
+    // membuat editor beralih ke mode visual dengan data kosong.
+    if (mode === "visual" && stepEditorMode === "json") {
+      const raw = stepJsonEl()?.value.trim() ?? "";
+      if (raw !== "" && raw !== "[]") {
+        const parsed = parseSteps(raw);
+        if (parsed.length === 0) {
+          const err = document.getElementById("step-json-error");
+          if (err) {
+            err.textContent = "JSON tidak valid — perbaiki dulu sebelum beralih ke mode Visual.";
+            err.classList.remove("hidden");
+          }
+          return;
+        }
+        stepEditorSteps = parsed;
+      } else {
+        stepEditorSteps = [];
+      }
+    }
+
+    stepEditorMode = mode;
+    document.getElementById("step-visual-panel")?.classList.toggle("hidden", mode !== "visual");
+    document.getElementById("step-json-panel")?.classList.toggle("hidden", mode !== "json");
+
+    document.querySelectorAll(".step-mode-btn").forEach((b) => {
+      const isActive = (b as HTMLElement).dataset.stepMode === mode;
+      b.className = isActive
+        ? "step-mode-btn rounded-md bg-surface px-2.5 py-1 text-xs font-medium text-ink shadow-sm transition"
+        : "step-mode-btn rounded-md px-2.5 py-1 text-xs font-medium text-ink/50 transition hover:text-ink";
+    });
+
+    if (mode === "json") {
+      syncJsonFromSteps();
+    } else {
+      document.getElementById("step-json-error")?.classList.add("hidden");
+      renderStepList();
+    }
+  }
+
+  function loadStepsIntoEditor(steps: Step[]) {
+    stepEditorSteps = Array.isArray(steps) ? steps.map((s) => ({ ...s })) : [];
+    renderStepList();
+    syncJsonFromSteps();
+  }
+
+  populateStepActionSelect();
+  document.querySelectorAll(".step-mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setStepMode((btn as HTMLElement).dataset.stepMode as "visual" | "json");
+    });
+  });
+  document.getElementById("step-add-btn")?.addEventListener("click", () => {
+    const sel = document.getElementById("step-add-action") as HTMLSelectElement | null;
+    if (!sel) return;
+    stepEditorSteps.push(makeStep(sel.value));
+    renderStepList();
+    syncJsonFromSteps();
+    stepListEl()?.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+
+  /* ------------------------------------------------------------------
+   * Modal scenario
+   * ---------------------------------------------------------------- */
+  let editingScenarioId: string | null = null;
+  const scenModal = document.getElementById("scenario-modal");
+
+  function openScenarioModal() {
+    scenModal?.classList.remove("hidden");
+    scenModal?.classList.add("flex");
+  }
+
+  function closeScenarioModal() {
+    scenModal?.classList.add("hidden");
+    scenModal?.classList.remove("flex");
+    resetScenarioForm();
+  }
+
+  function startEditScenario(s: any) {
+    editingScenarioId = s.id;
+    const titleEl = document.getElementById("scen-modal-title");
+    const projSel = document.getElementById("scen-project-id") as HTMLSelectElement | null;
+    const nameEl = document.getElementById("scen-name") as HTMLInputElement | null;
+    const schedSel = document.getElementById("scen-schedule") as HTMLSelectElement | null;
+    const submitBtn = document.getElementById("scen-submit-btn");
+
+    if (titleEl) titleEl.textContent = "Edit Scenario";
+    if (projSel && s.project_id) projSel.value = s.project_id;
+    if (nameEl) nameEl.value = s.name || "";
+    if (schedSel) {
+      schedSel.value =
+        s.schedule_enabled && s.schedule_interval_ms ? String(s.schedule_interval_ms) : "";
+    }
+    if (submitBtn) submitBtn.textContent = "Update Scenario";
+
+    loadStepsIntoEditor(Array.isArray(s.steps) ? s.steps : []);
+    openScenarioModal();
+  }
+
+  function resetScenarioForm() {
+    editingScenarioId = null;
+    (document.getElementById("scenario-form") as HTMLFormElement | null)?.reset();
+    const titleEl = document.getElementById("scen-modal-title");
+    const submitBtn = document.getElementById("scen-submit-btn");
+    if (titleEl) titleEl.textContent = "Tambah Scenario";
+    if (submitBtn) submitBtn.textContent = "Simpan Scenario";
+    const projSel = document.getElementById("scen-project-id") as HTMLSelectElement | null;
+    if (projSel && selectedProjectFilter) projSel.value = selectedProjectFilter;
+    loadStepsIntoEditor([{ action: "goto", path: "/" }]);
+    setStepMode("visual");
+  }
+
+  document.getElementById("open-scenario-modal")?.addEventListener("click", () => {
+    resetScenarioForm();
+    openScenarioModal();
+  });
+  document.getElementById("close-scenario-modal")?.addEventListener("click", closeScenarioModal);
+  document.getElementById("scen-cancel-btn")?.addEventListener("click", closeScenarioModal);
+  scenModal?.addEventListener("click", (e) => {
+    if (e.target === scenModal) closeScenarioModal();
+  });
+
+  document.getElementById("download-csv-template")?.addEventListener("click", () => {
+    const csv = [
+      "action,path,selector,value,expected,ms",
+      "goto,/login,,,,",
+      "fill,,input[name='email'],user@example.com,,",
+      "fill,,input[type='password'],{{PASS_LOGIN}},,",
+      "click,,button[type='submit'],,,",
+      "wait,,,,,2000",
+    ].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "scenario-template.csv";
+    a.click();
+  });
+
+  document.getElementById("import-scen-file")?.addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "").trim();
+      try {
+        let imported: Step[] = [];
+        if (file.name.toLowerCase().endsWith(".json")) {
+          imported = parseSteps(text);
+          if (imported.length === 0) throw new Error("File JSON tidak berisi langkah yang valid");
+        } else {
+          const lines = text.split(/\r?\n/).filter((l) => l.trim());
+          if (lines.length < 2) throw new Error("File CSV kosong");
+          const headers = lines[0].split(",").map((h) => h.trim());
+          imported = lines.slice(1).map((line) => {
+            const cols = line.split(",");
+            const obj: Record<string, any> = {};
+            headers.forEach((h, i) => {
+              const val = (cols[i] || "").trim();
+              if (!val) return;
+              obj[h] = ["ms", "timeout_ms", "width", "height"].includes(h) ? Number(val) : val;
+            });
+            return obj as Step;
+          });
+        }
+        loadStepsIntoEditor(imported);
+        setStepMode("visual");
+        showToast("success", `${imported.length} langkah diimpor`);
+      } catch (err) {
+        showError(err instanceof Error ? err.message : "Format file import tidak valid");
+      }
+      input.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("scenario-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const project_id = (document.getElementById("scen-project-id") as HTMLSelectElement).value;
+    const name = (document.getElementById("scen-name") as HTMLInputElement).value;
+    const schedVal = (document.getElementById("scen-schedule") as HTMLSelectElement | null)?.value || "";
+
+    // Sumber kebenaran: panel yang sedang aktif.
+    let steps: Step[];
+    if (stepEditorMode === "json") {
+      const raw = stepJsonEl()?.value ?? "[]";
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error("Steps harus berupa array");
+        steps = parsed;
+      } catch (err) {
+        showError(err instanceof Error ? err.message : "JSON steps tidak valid");
+        return;
+      }
+    } else {
+      steps = stepEditorSteps;
+    }
+
+    if (!name.trim()) {
+      showError("Nama scenario wajib diisi");
+      return;
+    }
+    if (steps.length === 0) {
+      showError("Tambahkan minimal satu langkah");
+      return;
+    }
+
+    const interval = schedVal ? Number(schedVal) : null;
+    const schedulePayload = {
+      schedule_interval_ms: interval,
+      schedule_enabled: Boolean(interval),
+    };
+
+    try {
+      if (editingScenarioId) {
+        await updateScenario(editingScenarioId, { project_id, name, steps, ...schedulePayload });
+        showToast("success", "Scenario berhasil diperbarui");
+      } else {
+        await createScenario({ project_id, name, steps, ...schedulePayload });
+        showToast("success", "Scenario berhasil ditambahkan");
+      }
+      closeScenarioModal();
+      loadScenarios();
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Gagal menyimpan scenario");
+    }
+  });
+
+  /* ------------------------------------------------------------------
+   * Run semua / Re-run failed
+   * ---------------------------------------------------------------- */
+  document.getElementById("run-all-scenarios")?.addEventListener("click", async () => {
+    try {
+      const res = await triggerBulkRun(
+        selectedProjectFilter ? { project_id: selectedProjectFilter } : {},
+      );
+      const ok = res.triggered.length;
+      const skipped = res.skipped.length;
+      showToast(
+        ok > 0 ? "success" : "error",
+        `${ok} scenario dijalankan${skipped ? `, ${skipped} dilewati` : ""}`,
+      );
+      if (ok > 0) gotoPage("runs");
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Gagal menjalankan semua scenario");
+    }
+  });
+
+  document.getElementById("rerun-failed-scenarios")?.addEventListener("click", async () => {
+    try {
+      const res = await triggerBulkRun({
+        ...(selectedProjectFilter ? { project_id: selectedProjectFilter } : {}),
+        only_failed: true,
+      });
+      const ok = res.triggered.length;
+      if (ok === 0) {
+        showToast("info", "Tidak ada scenario gagal untuk dijalankan ulang");
+        return;
+      }
+      showToast("success", `${ok} scenario gagal dijalankan ulang`);
+      gotoPage("runs");
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Gagal menjalankan ulang scenario");
+    }
+  });
+
+  // Refresh manual melewati cache singkat agar data selalu terbaru.
+  document.getElementById("refresh-scenarios")?.addEventListener("click", () => {
+    invalidateApiCache();
+    loadScenarios();
+  });
+
+  loadScenarios();
+</script>

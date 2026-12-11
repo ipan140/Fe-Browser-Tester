@@ -242,7 +242,7 @@
     sidebar?.classList.remove("fixed", "inset-y-0", "left-0", "z-50");
   });
 
-  sidebar?.querySelectorAll(".dash-tab").forEach((btn) => {
+  sidebar?.querySelectorAll(".dash-nav").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (window.innerWidth < 768) {
         sidebar.classList.add("hidden");

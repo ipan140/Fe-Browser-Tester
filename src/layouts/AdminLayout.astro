@@ -1,0 +1,128 @@
+---
+import AdminNavbar from "../components/admin/AdminNavbar.astro";
+import AdminSidebar from "../components/admin/AdminSidebar.astro";
+import { ADMIN_ROUTES } from "../lib/admin-ui";
+import "../styles/global.css";
+
+interface Props {
+  /** Judul tab browser. */
+  title: string;
+  /** Menu sidebar yang aktif. */
+  active: keyof typeof ADMIN_ROUTES;
+  /** Muat ApexCharts (hanya halaman yang punya grafik). */
+  charts?: boolean;
+  /** Deskripsi singkat di bawah judul halaman (opsional). */
+  subtitle?: string;
+  /** Judul besar halaman. */
+  heading?: string;
+}
+
+const { title, active, charts = false, subtitle, heading } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} — Browser Tester</title>
+    {charts && <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>}
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  </head>
+  <body class="m-0 overflow-x-hidden bg-ink/5 p-0 text-ink antialiased">
+    <div class="flex min-h-screen">
+      <AdminSidebar active={active} />
+
+      <div class="flex min-w-0 flex-1 flex-col">
+        <AdminNavbar />
+
+        <main class="flex-1 p-6">
+          <!-- Belum login -->
+          <div id="dash-unauth" class="hidden rounded-card border border-line bg-surface p-8 text-center">
+            <h2 class="font-heading-flex text-h4 text-ink">Anda belum login</h2>
+            <p class="mt-2 text-sm text-ink/70">
+              Silakan kembali ke <a href="/" class="text-brand underline">Home</a> dan klik <strong>Login</strong> untuk masuk.
+            </p>
+          </div>
+
+          <!-- Konten halaman (disembunyikan sampai auth lolos) -->
+          <div id="dash-content" class="hidden space-y-6">
+            <p id="dash-error" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600"></p>
+
+            {
+              heading && (
+                <div class="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h1 class="font-heading-flex text-2xl font-semibold text-ink">{heading}</h1>
+                    {subtitle && <p class="text-sm text-ink/60">{subtitle}</p>}
+                  </div>
+                </div>
+              )
+            }
+
+            <slot />
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal informasi bersama: dipakai semua halaman -->
+    <div
+      id="info-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"
+      style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background-color: rgba(0, 0, 0, 0.5);"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="relative w-full max-w-md rounded-card border border-line bg-surface p-6 text-ink shadow-xl">
+        <button
+          id="close-info-modal"
+          type="button"
+          aria-label="Tutup modal"
+          class="absolute top-4 right-4 rounded-lg p-1.5 text-ink/60 hover:bg-ink/5 hover:text-ink"
+        >
+          ✕
+        </button>
+        <h2 id="info-modal-title" class="font-heading-flex text-lg font-semibold text-ink">Informasi</h2>
+        <div id="info-modal-body" class="mt-3 space-y-2 text-sm text-ink/80"></div>
+        <div class="mt-5 flex justify-end">
+          <button
+            id="ok-info-modal"
+            type="button"
+            class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+          >
+            Mengerti
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      import { closeInfoModal, refreshIcons, requireAuth } from "../lib/admin-ui";
+
+      // Guard auth + wiring modal info berlaku untuk semua halaman admin.
+      if (requireAuth()) {
+        // halaman masing-masing mengisi kontennya sendiri
+      }
+
+      // Ikon Lucide pada sidebar & navbar adalah markup statis. Tanpa panggilan
+      // ini, <i data-lucide> tidak diganti menjadi <svg> sehingga ikon tidak
+      // muncul (dulu hanya halaman yang kebetulan memanggil refreshIcons yang
+      // menampilkannya). Layout memanggilnya sekali agar seragam di semua halaman.
+      function initLayoutIcons() {
+        refreshIcons();
+      }
+
+      initLayoutIcons();
+      // Lucide dimuat dari CDN, jadi bisa belum siap saat script ini jalan.
+      window.addEventListener("load", initLayoutIcons);
+
+      document.getElementById("close-info-modal")?.addEventListener("click", closeInfoModal);
+      document.getElementById("ok-info-modal")?.addEventListener("click", closeInfoModal);
+      document.getElementById("info-modal")?.addEventListener("click", (e) => {
+        if (e.target === document.getElementById("info-modal")) closeInfoModal();
+      });
+    </script>
+  </body>
+</html>

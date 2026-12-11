@@ -1,0 +1,462 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout
+  title="API & Load Test"
+  active="api-test"
+  heading="API & Load Test"
+  subtitle="Uji endpoint API langsung tanpa browser, plus load test dan riwayatnya."
+>
+  <!-- Daftar Swagger collection -->
+  <div id="swagger-list-view" class="space-y-6">
+    <form id="swagger-import-form" class="space-y-4 rounded-card border border-line bg-surface p-6">
+      <div>
+        <h2 class="font-heading-flex text-lg font-semibold text-ink">Swagger / OpenAPI Importer</h2>
+        <p class="text-xs text-ink/60">
+          Masukkan URL spesifikasi mentah (contoh: <code>http://localhost:3000/api-docs/openapi.json</code>)
+        </p>
+      </div>
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <input
+          id="swagger-url"
+          type="url"
+          required
+          placeholder="http://localhost:3000/api-docs/openapi.json"
+          class="flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+        />
+        <button type="submit" class="shrink-0 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+          Import Swagger
+        </button>
+        <label
+          for="import-swagger-file"
+          class="shrink-0 cursor-pointer rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+        >
+          ↑ Upload JSON
+        </label>
+        <input id="import-swagger-file" type="file" accept=".json" class="hidden" />
+        <button
+          id="export-swagger-btn"
+          type="button"
+          class="hidden shrink-0 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+        >
+          ↓ Export JSON
+        </button>
+      </div>
+      <div id="swagger-collections-list" class="pt-2 text-sm text-ink/70"></div>
+    </form>
+  </div>
+
+  <!-- Endpoint + API runner -->
+  <div id="api-runner-view" class="hidden space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <button
+        id="back-to-collections-btn"
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-ink/5"
+      >
+        ← Kembali ke Daftar Swagger
+      </button>
+      <span id="swagger-collection-title" class="font-mono text-xs text-ink/60"></span>
+    </div>
+
+    <div class="rounded-card border border-line bg-surface p-5">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Pilih Endpoint</p>
+        <p id="swagger-endpoint-count" class="text-xs text-ink/60">0 endpoint</p>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <input
+            id="endpoint-search"
+            type="search"
+            placeholder="Cari path endpoint..."
+            aria-label="Cari endpoint berdasarkan path"
+            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder-ink/40 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+          />
+          <select
+            id="endpoint-path-filter"
+            aria-label="Filter endpoint berdasarkan path"
+            class="shrink-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand sm:min-w-[200px]"
+          >
+            <option value="">Semua Path</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="endpoint-method-filters" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter endpoint berdasarkan method"></div>
+          <button
+            type="button"
+            id="endpoint-reset-filter"
+            class="ml-auto hidden rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink/70 hover:bg-ink/5"
+          >
+            ✕ Reset Filter
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 border-t border-line pt-4">
+        <div id="swagger-endpoints" class="flex flex-wrap gap-2"></div>
+        <p id="swagger-endpoints-empty" class="hidden py-6 text-center text-sm text-ink/50">
+          Tidak ada endpoint yang cocok dengan filter.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <!-- API & security header check -->
+      <form id="api-test-form" class="space-y-4 rounded-card border border-line bg-surface p-6">
+        <div>
+          <h2 class="font-heading-flex text-lg font-semibold text-ink">API &amp; Security Header Check</h2>
+          <p class="text-xs text-ink/60">Uji endpoint API langsung tanpa browser serta cek header keamanan.</p>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-[110px_1fr]">
+          <select id="api-method" class="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="PATCH">PATCH</option>
+            <option value="DELETE">DELETE</option>
+            <option value="HEAD">HEAD</option>
+            <option value="OPTIONS">OPTIONS</option>
+            <option value="TRACE">TRACE</option>
+          </select>
+          <input
+            id="api-url"
+            type="url"
+            required
+            placeholder="https://example.com/api/health"
+            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+          />
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="api-headers" class="block text-xs font-medium text-ink/70">Headers (JSON, opsional)</label>
+            <textarea
+              id="api-headers"
+              rows="3"
+              placeholder='{"Authorization": "Bearer ..."}'
+              class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
+            ></textarea>
+          </div>
+          <div>
+            <label for="api-body" class="block text-xs font-medium text-ink/70">Request Body (JSON, opsional)</label>
+            <textarea
+              id="api-body"
+              rows="3"
+              placeholder='{"email": "user@example.com"}'
+              class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
+            ></textarea>
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-ink/80">
+          <input id="api-use-token" type="checkbox" checked class="rounded border-line" />
+          <span>Sertakan Token Login (Authorization Bearer)</span>
+        </label>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+            Jalankan API Test
+          </button>
+          <button
+            id="api-save-scenario-btn"
+            type="button"
+            class="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+          >
+            + Simpan ke Scenario
+          </button>
+        </div>
+        <div id="api-test-result" class="hidden space-y-2 rounded-lg border border-line bg-ink/5 p-3 text-xs"></div>
+      </form>
+
+      <!-- Load / stress test -->
+      <form id="load-test-form" class="space-y-4 rounded-card border border-line bg-surface p-6">
+        <div>
+          <h2 class="font-heading-flex text-lg font-semibold text-ink">Load / Stress Test</h2>
+          <p class="text-xs text-ink/60">
+            Tembak endpoint secara paralel (maks. 500 request) dan lihat p50/p95/p99.
+          </p>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-[120px_1fr]">
+          <select
+            id="load-method"
+            aria-label="Method load test"
+            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+          >
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="PATCH">PATCH</option>
+            <option value="DELETE">DELETE</option>
+            <option value="HEAD">HEAD</option>
+          </select>
+          <input
+            id="load-url"
+            type="url"
+            required
+            placeholder="https://example.com/api/health"
+            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+          />
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="load-count" class="block text-xs font-medium text-ink/70">Jumlah request</label>
+            <input
+              id="load-count"
+              type="number"
+              min="1"
+              max="500"
+              value="50"
+              class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="load-concurrency" class="block text-xs font-medium text-ink/70">Paralel</label>
+            <input
+              id="load-concurrency"
+              type="number"
+              min="1"
+              max="500"
+              value="10"
+              class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+            />
+          </div>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="load-headers" class="block text-xs font-medium text-ink/70">Headers (JSON, opsional)</label>
+            <textarea
+              id="load-headers"
+              rows="2"
+              placeholder='{"Authorization": "Bearer ..."}'
+              class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
+            ></textarea>
+          </div>
+          <div>
+            <label for="load-body" class="block text-xs font-medium text-ink/70">Body (JSON, opsional)</label>
+            <textarea
+              id="load-body"
+              rows="2"
+              placeholder='{"ping": true}'
+              class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
+            ></textarea>
+          </div>
+        </div>
+        <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+          Jalankan Load Test
+        </button>
+        <div id="load-test-result" class="hidden space-y-1 rounded-lg border border-line bg-ink/5 p-3 text-xs"></div>
+      </form>
+    </div>
+
+    <!-- Daftar API scenario -->
+    <div class="rounded-card border border-line bg-surface p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar API Scenarios</h2>
+          <p id="api-scenarios-scope" class="text-xs text-ink/60">
+            Scenario ditampilkan sesuai Swagger collection yang sedang dibuka.
+          </p>
+        </div>
+        <span id="api-scenarios-count" class="shrink-0 rounded-full bg-ink/5 px-2.5 py-1 text-xs font-semibold text-ink/70">
+          0 scenario
+        </span>
+      </div>
+      <div id="api-scenarios-list" class="mt-4 text-sm text-ink/80">Belum ada API scenario.</div>
+    </div>
+
+    <!-- Riwayat API test -->
+    <div class="rounded-card border border-line bg-surface p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-heading-flex text-lg font-semibold text-ink">Riwayat API Test</h2>
+          <p class="text-xs text-ink/60">Setiap eksekusi API test tersimpan otomatis di server.</p>
+          <p id="api-history-scope" class="text-xs text-ink/60">
+            Menampilkan seluruh riwayat API test dari semua API.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="refresh-api-history" type="button" class="text-sm font-medium text-brand hover:underline">
+            Refresh
+          </button>
+          <button
+            id="clear-api-history"
+            type="button"
+            class="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+          >
+            Hapus Riwayat
+          </button>
+        </div>
+      </div>
+      <div id="api-history-list" class="mt-4 text-sm text-ink/80">Memuat riwayat...</div>
+    </div>
+  </div>
+
+  <!-- Modal edit API Scenario -->
+  <div
+    id="api-edit-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"
+    style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background-color: rgba(0, 0, 0, 0.5);"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="api-edit-title"
+  >
+    <div class="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-card border border-line bg-surface p-6 text-ink shadow-xl">
+      <button
+        id="close-api-edit-modal"
+        type="button"
+        aria-label="Tutup modal"
+        class="absolute top-4 right-4 rounded-lg p-1.5 text-ink/60 hover:bg-ink/5 hover:text-ink"
+      >
+        ✕
+      </button>
+      <h2 id="api-edit-title" class="font-heading-flex text-lg font-semibold text-ink">Edit API Scenario</h2>
+      <form id="api-edit-form" class="mt-4 space-y-4">
+        <div>
+          <label for="api-edit-name" class="block text-sm font-medium text-ink">Nama Scenario</label>
+          <input
+            id="api-edit-name"
+            type="text"
+            required
+            class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+          />
+        </div>
+        <div class="grid gap-3 sm:grid-cols-[120px_1fr]">
+          <div>
+            <label for="api-edit-method" class="block text-xs font-medium text-ink/70">Method</label>
+            <select
+              id="api-edit-method"
+              class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+            >
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PUT">PUT</option>
+              <option value="PATCH">PATCH</option>
+              <option value="DELETE">DELETE</option>
+              <option value="HEAD">HEAD</option>
+              <option value="OPTIONS">OPTIONS</option>
+              <option value="TRACE">TRACE</option>
+            </select>
+          </div>
+          <div>
+            <label for="api-edit-url" class="block text-xs font-medium text-ink/70">URL</label>
+            <input
+              id="api-edit-url"
+              type="text"
+              required
+              class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+            />
+          </div>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="api-edit-headers" class="block text-xs font-medium text-ink/70">Headers (JSON, opsional)</label>
+            <textarea
+              id="api-edit-headers"
+              rows="4"
+              class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
+            ></textarea>
+          </div>
+          <div>
+            <label for="api-edit-body" class="block text-xs font-medium text-ink/70">Request Body (JSON, opsional)</label>
+            <textarea
+              id="api-edit-body"
+              rows="4"
+              class="mt-1 w-full rounded-lg border border-line bg-ink/5 px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
+            ></textarea>
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-ink/80">
+          <input id="api-edit-use-token" type="checkbox" class="rounded border-line" />
+          <span>Sertakan Token Login (Authorization Bearer)</span>
+        </label>
+        <div class="flex justify-end gap-3 pt-2">
+          <button
+            id="api-edit-cancel"
+            type="button"
+            class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="rounded-lg bg-brand px-5 py-2 text-sm font-medium text-white transition hover:opacity-90"
+          >
+            Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal edit Swagger Collection -->
+  <div
+    id="swagger-edit-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 backdrop-blur-sm"
+    style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; background-color: rgba(0, 0, 0, 0.5);"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="swagger-edit-title"
+  >
+    <div class="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card border border-line bg-surface p-6 text-ink shadow-xl">
+      <button
+        id="close-swagger-edit-modal"
+        type="button"
+        aria-label="Tutup modal"
+        class="absolute top-4 right-4 rounded-lg p-1.5 text-ink/60 hover:bg-ink/5 hover:text-ink"
+      >
+        ✕
+      </button>
+      <h2 id="swagger-edit-title" class="font-heading-flex text-lg font-semibold text-ink">
+        Edit Swagger Collection
+      </h2>
+      <form id="swagger-edit-form" class="mt-4 space-y-4">
+        <div>
+          <label for="swagger-edit-source" class="block text-sm font-medium text-ink">
+            Sumber API (Swagger URL / File)
+          </label>
+          <input
+            id="swagger-edit-source"
+            type="text"
+            required
+            class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-xs text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+          />
+          <p class="mt-1 text-[11px] text-ink/50">
+            Nama sumber yang tampil di daftar Swagger. Mengubahnya tidak menghapus scenario yang sudah tersimpan.
+          </p>
+        </div>
+        <div class="space-y-1 rounded-lg border border-line bg-ink/5 p-3 text-xs text-ink/70">
+          <p>Base Origin: <span id="swagger-edit-origin" class="font-mono text-ink"></span></p>
+          <p>Jumlah Endpoint saat ini: <span id="swagger-edit-count" class="font-semibold text-ink"></span></p>
+        </div>
+        <label class="inline-flex items-start gap-2 text-xs text-ink/80">
+          <input id="swagger-edit-reimport" type="checkbox" class="mt-0.5 rounded border-line" />
+          <span>
+            Import ulang endpoint dari URL di atas (mengganti daftar endpoint; scenario tetap tersimpan)
+          </span>
+        </label>
+        <div class="flex justify-end gap-3 pt-2">
+          <button
+            id="swagger-edit-cancel"
+            type="button"
+            class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+          >
+            Batal
+          </button>
+          <button
+            id="swagger-edit-submit"
+            type="submit"
+            class="rounded-lg bg-brand px-5 py-2 text-sm font-medium text-white transition hover:opacity-90"
+          >
+            Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  // Semua logika halaman ada di modul terpisah agar file ini fokus ke markup.
+  import "../../lib/api-test-page";
+</script>

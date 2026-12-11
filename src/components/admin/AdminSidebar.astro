@@ -1,4 +1,22 @@
 ---
+import { ADMIN_ROUTES } from "../../lib/admin-ui";
+
+interface Props {
+  /** Halaman yang sedang aktif — dipakai untuk menandai menu. */
+  active: keyof typeof ADMIN_ROUTES;
+}
+
+const { active } = Astro.props;
+
+const items = [
+  { key: "overview", label: "Dashboard", icon: "layout-dashboard", href: ADMIN_ROUTES.overview },
+  { key: "projects", label: "Projects", icon: "folder-kanban", href: ADMIN_ROUTES.projects },
+  { key: "reports", label: "Reports", icon: "file-bar-chart", href: ADMIN_ROUTES.reports },
+  { key: "api-test", label: "API & Load Test", icon: "zap", href: ADMIN_ROUTES["api-test"] },
+] as const;
+
+const activeCls = "bg-brand text-white";
+const idleCls = "text-zinc-300 hover:bg-white/10 hover:text-white";
 ---
 
 <aside
@@ -25,44 +43,20 @@
   </div>
 
   <nav class="flex-1 space-y-1 p-3" aria-label="Admin Navigation">
-    <button
-      data-tab="overview"
-      type="button"
-      title="Dashboard"
-      class="dash-tab flex w-full items-center gap-3 rounded-lg bg-brand px-3 py-2.5 text-left text-sm font-medium text-white transition"
-    >
-      <i data-lucide="layout-dashboard" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Dashboard</span>
-    </button>
-    <button
-      data-tab="projects"
-      type="button"
-      title="Projects"
-      class="dash-tab flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition hover:bg-white/10"
-      style="color: #d4d4d8;"
-    >
-      <i data-lucide="folder-kanban" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Projects</span>
-    </button>
-    <button
-      data-tab="reports"
-      type="button"
-      title="Reports"
-      class="dash-tab flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition hover:bg-white/10"
-      style="color: #d4d4d8;"
-    >
-      <i data-lucide="file-bar-chart" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Reports</span>
-    </button>
-    <button
-      data-tab="api-test"
-      type="button"
-      title="API &amp; Load Test"
-      class="dash-tab flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition hover:bg-white/10"
-      style="color: #d4d4d8;"
-    >
-      <i data-lucide="zap" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">API &amp; Load Test</span>
-    </button>
+    {
+      items.map((item) => (
+        <a
+          href={item.href}
+          title={item.label}
+          aria-current={active === item.key ? "page" : undefined}
+          class={`dash-nav flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
+            active === item.key ? activeCls : idleCls
+          }`}
+        >
+          <i data-lucide={item.icon} class="h-4 w-4 shrink-0"></i>
+          <span class="sidebar-label truncate">{item.label}</span>
+        </a>
+      ))
+    }
   </nav>
 </aside>

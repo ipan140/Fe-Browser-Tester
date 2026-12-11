@@ -1,0 +1,388 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout
+  title="Reports"
+  active="reports"
+  heading="Reports"
+  subtitle="Riwayat hasil pengujian, lengkap dengan screenshot dan export PDF."
+>
+  <!-- Reports Summary Cards -->
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Total Reports</p>
+        <span class="rounded-lg bg-blue-50 p-2 text-blue-600"><i data-lucide="file-text" class="h-4 w-4"></i></span>
+      </div>
+      <p id="rep-stat-total" class="mt-3 text-3xl font-bold text-ink">0</p>
+    </div>
+    <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Passed</p>
+        <span class="rounded-lg bg-emerald-50 p-2 text-emerald-600"><i data-lucide="check-circle-2" class="h-4 w-4"></i></span>
+      </div>
+      <p id="rep-stat-passed" class="mt-3 text-3xl font-bold text-emerald-600">0</p>
+    </div>
+    <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-md">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Failed</p>
+        <span class="rounded-lg bg-red-50 p-2 text-red-600"><i data-lucide="x-circle" class="h-4 w-4"></i></span>
+      </div>
+      <p id="rep-stat-failed" class="mt-3 text-3xl font-bold text-red-600">0</p>
+    </div>
+    <div class="rounded-card border border-line bg-surface p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-ink/60">Projects</p>
+        <span class="rounded-lg bg-brand/10 p-2 text-brand"><i data-lucide="folder-kanban" class="h-4 w-4"></i></span>
+      </div>
+      <p id="rep-stat-projects" class="mt-3 text-3xl font-bold text-ink">0</p>
+    </div>
+  </div>
+
+  <div class="rounded-card border border-line bg-surface p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Reports</h2>
+        <p class="text-xs text-ink/60">Riwayat hasil pengujian berdasarkan project & scenario.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <input
+          id="report-project-search"
+          type="search"
+          placeholder="Cari project / scenario..."
+          class="w-48 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder-ink/40 focus:border-brand focus:outline-none"
+        />
+        <select
+          id="report-project-filter"
+          class="max-h-48 overflow-y-auto rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+        >
+          <option value="">Semua Project</option>
+        </select>
+        <select
+          id="report-status-filter"
+          class="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+        >
+          <option value="">Semua Status</option>
+          <option value="passed">Passed</option>
+          <option value="failed">Failed</option>
+        </select>
+        <button id="refresh-reports" type="button" class="text-sm font-medium text-brand hover:underline">
+          Refresh
+        </button>
+      </div>
+    </div>
+    <div id="reports-list" class="mt-4 space-y-3 text-sm text-ink/80">Memuat...</div>
+  </div>
+</AdminLayout>
+
+<script>
+  import Swal from "sweetalert2";
+  import {
+    fetchReportMarkdown,
+    getReport,
+    listProjects,
+    listReports,
+    listScenarios,
+    retryRun,
+    screenshotUrl,
+  } from "../../lib/api";
+  import {
+    confirmDelete,
+    gotoPage,
+    refreshIcons,
+    showError,
+    showInfoModal,
+    showToast,
+  } from "../../lib/admin-ui";
+  import { openReportPdfWindow, renderReportPdf } from "../../lib/report-pdf";
+
+let allReportsCache: any[] = [];
+let reportScenarioMap = new Map<string, { name: string; projectId: string }>();
+let reportProjectMap = new Map<string, string>();
+let reportPage = 1;
+const REPORT_PAGE_SIZE = 10;
+
+function renderReportsTable() {
+  const el = document.getElementById("reports-list");
+  const filterSel = document.getElementById("report-project-filter") as HTMLSelectElement | null;
+  if (!el) return;
+
+  const projFilter = filterSel?.value || "";
+  const statusFilter =
+    (document.getElementById("report-status-filter") as HTMLSelectElement | null)?.value || "";
+  const searchQ = (
+    (document.getElementById("report-project-search") as HTMLInputElement | null)?.value || ""
+  )
+    .trim()
+    .toLowerCase();
+
+  const filtered = allReportsCache.filter((r) => {
+    const scen = reportScenarioMap.get(r.scenario_id);
+    if (projFilter && scen?.projectId !== projFilter) return false;
+    if (statusFilter) {
+      const st = r.status === "completed" ? "passed" : r.status;
+      if (st !== statusFilter) return false;
+    }
+    if (searchQ) {
+      const projName = (scen ? reportProjectMap.get(scen.projectId) || "" : "").toLowerCase();
+      const scenName = (scen?.name || "").toLowerCase();
+      if (!projName.includes(searchQ) && !scenName.includes(searchQ)) return false;
+    }
+    return true;
+  });
+
+  const passedCount = filtered.filter((r) => r.status === "passed" || r.status === "completed").length;
+  const failedCount = filtered.filter((r) => r.status === "failed").length;
+  const distinctProjects = new Set(
+    filtered.map((r) => reportScenarioMap.get(r.scenario_id)?.projectId).filter(Boolean),
+  ).size;
+
+  const rt = document.getElementById("rep-stat-total");
+  const rp = document.getElementById("rep-stat-passed");
+  const rf = document.getElementById("rep-stat-failed");
+  const rj = document.getElementById("rep-stat-projects");
+  if (rt) rt.textContent = String(filtered.length);
+  if (rp) rp.textContent = String(passedCount);
+  if (rf) rf.textContent = String(failedCount);
+  if (rj) rj.textContent = String(distinctProjects);
+
+  if (filtered.length === 0) {
+    el.textContent = "Belum ada report untuk filter ini.";
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / REPORT_PAGE_SIZE));
+  if (reportPage > totalPages) reportPage = totalPages;
+  const start = (reportPage - 1) * REPORT_PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + REPORT_PAGE_SIZE);
+
+  el.innerHTML = `
+    <div class="overflow-x-auto rounded-lg border border-line">
+      <table class="w-full border-collapse text-left text-sm">
+        <thead class="bg-ink/5 text-xs font-semibold uppercase text-ink/70">
+          <tr>
+            <th class="border-b border-r border-line px-4 py-3">Aksi</th>
+            <th class="border-b border-r border-line px-4 py-3">Project</th>
+            <th class="border-b border-r border-line px-4 py-3">Scenario</th>
+            <th class="border-b border-r border-line px-4 py-3">Status</th>
+            <th class="border-b border-line px-4 py-3">Dibuat</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-line text-ink/80">
+          ${pageItems
+            .map((r) => {
+              const id = r.run_id || r.id || "-";
+              const scen = reportScenarioMap.get(r.scenario_id);
+              const projName = scen ? reportProjectMap.get(scen.projectId) || "-" : "-";
+              const scenName = scen?.name || r.scenario_id || "-";
+              const status = r.status || "unknown";
+              const badgeCls =
+                status === "passed" || status === "completed"
+                  ? "bg-emerald-100 text-emerald-700"
+                  : status === "failed"
+                    ? "bg-red-100 text-red-700"
+                    : "bg-ink/10 text-ink/70";
+              const date = r.created_at
+                ? new Date(r.created_at).toLocaleString("id-ID")
+                : "-";
+              return `
+                <tr class="hover:bg-ink/5 transition">
+                  <td class="border-r border-line px-4 py-3">
+                    <div class="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        data-detail-id="${id}"
+                        title="Lihat Detail &amp; Screenshot"
+                        class="btn-detail-report rounded p-1.5 text-ink/70 hover:bg-ink/10 hover:text-ink transition"
+                      >
+                        <i data-lucide="eye" class="h-4 w-4"></i>
+                      </button>
+                      <button
+                        type="button"
+                        data-pdf-id="${id}"
+                        title="Buka Report PDF"
+                        class="btn-pdf-report rounded p-1.5 text-brand hover:bg-brand/10 transition"
+                      >
+                        <i data-lucide="file-down" class="h-4 w-4"></i>
+                      </button>
+                      ${
+                        status === "failed"
+                          ? `<button
+                               type="button"
+                               data-retry-id="${id}"
+                               title="Jalankan ulang scenario ini"
+                               class="btn-retry-report rounded p-1.5 text-amber-600 hover:bg-amber-50 transition"
+                             >
+                               <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+                             </button>`
+                          : ""
+                      }
+                    </div>
+                  </td>
+                  <td class="border-r border-line px-4 py-3 font-medium text-ink">${projName}</td>
+                  <td class="border-r border-line px-4 py-3 text-ink/80">${scenName}</td>
+                  <td class="border-r border-line px-4 py-3">
+                    <span class="rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeCls}">${status}</span>
+                  </td>
+                  <td class="px-4 py-3 text-xs text-ink/60">${date}</td>
+                </tr>`;
+            })
+            .join("")}
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/70">
+      <span>Menampilkan ${start + 1}–${Math.min(start + REPORT_PAGE_SIZE, filtered.length)} dari ${filtered.length} report</span>
+      <div class="flex items-center gap-2">
+        <button id="rep-prev" type="button" ${reportPage <= 1 ? "disabled" : ""} class="rounded border border-line px-3 py-1 disabled:opacity-40 hover:bg-ink/5">Prev</button>
+        <span>Hal ${reportPage} / ${totalPages}</span>
+        <button id="rep-next" type="button" ${reportPage >= totalPages ? "disabled" : ""} class="rounded border border-line px-3 py-1 disabled:opacity-40 hover:bg-ink/5">Next</button>
+      </div>
+    </div>`;
+
+  refreshIcons();
+
+  document.getElementById("rep-prev")?.addEventListener("click", () => {
+    if (reportPage > 1) {
+      reportPage--;
+      renderReportsTable();
+    }
+  });
+  document.getElementById("rep-next")?.addEventListener("click", () => {
+    if (reportPage < totalPages) {
+      reportPage++;
+      renderReportsTable();
+    }
+  });
+
+  el.querySelectorAll(".btn-detail-report").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = (btn as HTMLElement).dataset.detailId;
+      if (!id) return;
+      try {
+        const rep = (await getReport(id)) as any;
+        const steps = Array.isArray(rep.steps) ? rep.steps : [];
+        const errHtml = rep.error_message
+          ? `<div class="rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700"><strong>Error:</strong> ${rep.error_message}</div>`
+          : "";
+        const stepsHtml = steps.length
+          ? steps
+              .map(
+                (st: any) => `
+            <div class="rounded border border-line p-2 text-xs">
+              <div class="flex items-center justify-between">
+                <span><strong>#${st.step_index ?? ""} ${st.action}</strong> (${st.duration_ms ?? 0} ms)</span>
+                <span class="${st.status === "passed" ? "text-emerald-600" : "text-red-600"} font-semibold">${st.status}</span>
+              </div>
+              ${(() => {
+                const shot = screenshotUrl(st.screenshot_path);
+                return shot
+                  ? `<img src="${shot}" alt="Screenshot step ${st.step_index ?? ""}" class="mt-2 max-h-48 rounded border border-line object-contain" />`
+                  : "";
+              })()}
+            </div>`,
+              )
+              .join("")
+          : `<p class="text-xs text-ink/60">Tidak ada detail step.</p>`;
+        const cached = allReportsCache.find((r) => (r.run_id || r.id) === id);
+        const scenId = rep.scenario_id || rep.run?.scenario_id || cached?.scenario_id;
+        const scen = reportScenarioMap.get(scenId);
+        const projName = scen ? reportProjectMap.get(scen.projectId) || "Project" : "Project";
+        const scenName = scen?.name || "Scenario";
+        showInfoModal(
+          `Detail Report: ${projName} — ${scenName}`,
+          `<div class="space-y-3 max-h-[60vh] overflow-y-auto">${errHtml}${stepsHtml}</div>`,
+        );
+      } catch (err) {
+        showError(err instanceof Error ? err.message : "Gagal memuat detail report");
+      }
+    });
+  });
+
+  el.querySelectorAll(".btn-retry-report").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = (btn as HTMLElement).dataset.retryId;
+      if (!id) return;
+      try {
+        await retryRun(id);
+        showToast("success", "Scenario dijalankan ulang");
+        gotoPage("runs");
+      } catch (err) {
+        showError(err instanceof Error ? err.message : "Gagal menjalankan ulang scenario");
+      }
+    });
+  });
+
+  el.querySelectorAll(".btn-pdf-report").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = (btn as HTMLElement).dataset.pdfId;
+      if (!id) return;
+      // Buka window lebih dulu (sinkron) supaya tidak diblokir popup blocker.
+      const win = openReportPdfWindow();
+      if (!win) {
+        showError("Popup diblokir browser. Izinkan popup untuk membuka report PDF.");
+        return;
+      }
+      try {
+        const rep = (await getReport(id)) as any;
+        const cached = allReportsCache.find((r) => (r.run_id || r.id) === id);
+        const scenId = rep?.run?.scenario_id || rep?.scenario_id || cached?.scenario_id;
+        const scen = reportScenarioMap.get(scenId);
+        renderReportPdf(win, rep, {
+          projectName: (scen && reportProjectMap.get(scen.projectId)) || "Project",
+          scenarioName: scen?.name || "Scenario",
+          scenarioId: scenId,
+        });
+      } catch (err) {
+        try {
+          win.close();
+        } catch {}
+        showError(err instanceof Error ? err.message : "Gagal menyiapkan report PDF");
+      }
+    });
+  });
+}
+
+async function loadReports() {
+  const el = document.getElementById("reports-list");
+  const filterSel = document.getElementById("report-project-filter") as HTMLSelectElement | null;
+  if (!el) return;
+  el.textContent = "Memuat...";
+  try {
+    const [reports, scenarios, projects] = await Promise.all([
+      listReports() as Promise<any[]>,
+      listScenarios() as Promise<any[]>,
+      listProjects(),
+    ]);
+
+    reportProjectMap = new Map(projects.map((p) => [p.id, p.name]));
+    reportScenarioMap = new Map(
+      scenarios.map((s) => [s.id, { name: s.name || "Scenario", projectId: s.project_id }]),
+    );
+
+    if (filterSel) {
+      const current = filterSel.value;
+      filterSel.innerHTML =
+        `<option value="">Semua Project</option>` +
+        projects.map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
+      if (current) filterSel.value = current;
+    }
+
+    allReportsCache = reports;
+    reportPage = 1;
+    renderReportsTable();
+  } catch (err) {
+    el.textContent = err instanceof Error ? err.message : "Gagal memuat reports";
+  }
+}
+
+const infoModal = document.getElementById("info-modal");
+const infoTitle = document.getElementById("info-modal-title");
+const infoBody = document.getElementById("info-modal-body");
+
+// showInfoModal/closeInfoModal diimpor dari lib/admin-ui (markup modal ada di layout).
+
+  // Muat data awal
+  loadReports();
+</script>
