@@ -14,7 +14,7 @@ export type NavLink = {
 /** Optional footer credit line. Delete `credit` in `footer` below to remove it. */
 export type FooterCredit = { prefix: string; label: string; href: string };
 
-export type SocialPlatform = "linkedin" | "x" | "youtube";
+export type SocialPlatform = "linkedin" | "x" | "youtube" | "instagram" | "facebook";
 
 export type SocialLink = {
   platform: SocialPlatform;
@@ -24,8 +24,8 @@ export type SocialLink = {
 
 
 const year = new Date().getFullYear();
-const name = "Browser Tester";
-const legalName = "Browser Tester";
+const name = "Testron Studio";
+const legalName = "Testron Studio";
 
 export const siteConfig = {
   name,
@@ -34,7 +34,7 @@ export const siteConfig = {
   url: (import.meta.env.SITE ?? "https://example.com").replace(/\/$/, ""),
   description:
     "Automated browser testing, scenario runner, and reporting powered by Rust, Axum, and Playwright/WebDriver.",
-  email: "hello@example.com",
+  email: "hello@testron.studio",
   locale: "en_US",
 
   /**
@@ -69,7 +69,7 @@ export const siteConfig = {
   } satisfies Record<string, NavLink[]>,
 
   footer: {
-    tagline: "An AI teammate that runs the company around you",
+    tagline: "Automated browser testing, built for speed",
     newsletter: {
       label: "Subscribe to our newsletter",
       placeholder: "Enter email address",
@@ -80,18 +80,17 @@ export const siteConfig = {
       {
         title: "Explore",
         links: [
+          { label: "Home", href: "/" },
+          { label: "About", href: "/about" },
           { label: "How it works", href: "/how-it-works" },
-          { label: "Careers", href: "/careers" },
-          { label: "Pricing", href: "/pricing" },
-          { label: "Blog", href: "/blog" },
-          { label: "FAQ", href: "/faq" },
+          { label: "Contact Us", href: "/contact" },
         ],
       },
       {
         title: "Company",
         links: [
           { label: "About", href: "/about" },
-          { label: "hello@example.com", href: "mailto:hello@example.com" },
+          { label: "hello@testron.studio", href: "mailto:hello@testron.studio" },
           { label: "Contact", href: "/contact" },
         ],
       },
@@ -104,12 +103,14 @@ export const siteConfig = {
     /** Template credit under the copyright. Remove it or point it at your own studio. */
     credit: { prefix: "Designed & developed by", label: "Wavespace", href: "https://www.wavespace.agency" },
     background: {
-      desktop: "/images/patterns/tiles-yellow.webp",
-      mobile: "/images/patterns/tiles-yellow-tall.webp",
+      desktop: "/images/patterns/bg-orange.jpeg",
+      mobile: "/images/patterns/bg-orange.jpeg",
     },
   },
 
   socials: [
+    { platform: "instagram", label: "Instagram", href: "https://www.instagram.com/" },
+    { platform: "facebook", label: "Facebook", href: "https://www.facebook.com/" },
     { platform: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/" },
     { platform: "x", label: "X (Twitter)", href: "https://x.com/" },
     { platform: "youtube", label: "YouTube", href: "https://www.youtube.com/" },

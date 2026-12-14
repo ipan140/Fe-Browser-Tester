@@ -1,5 +1,6 @@
 ---
 import { Image } from "astro:assets";
+import testornLogo from "@/assets/Testorn.jpeg";
 import Icon from "@/components/icons/Icon.astro";
 import { siteConfig, type FooterCredit } from "@/config/site";
 import { getImage } from "@/lib/images";
@@ -81,7 +82,19 @@ const columns = [
                         aria-label={social.label}
                         class="flex size-[35px] items-center justify-center rounded-full border border-line text-ink transition-colors hover:border-ink hover:bg-canvas md:size-11"
                       >
-                        <Icon name={social.platform} class="size-[13px] md:size-[18px]" />
+                        {social.platform === "instagram" ? (
+                          <svg class="size-[13px] md:size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                          </svg>
+                        ) : social.platform === "facebook" ? (
+                          <svg class="size-[13px] md:size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                          </svg>
+                        ) : (
+                          <Icon name={social.platform} class="size-[13px] md:size-[18px]" />
+                        )}
                       </a>
                     </li>
                   ))}
@@ -92,11 +105,16 @@ const columns = [
         })
       }
 
-      <!-- Brand mark on a grid (heart on desktop, diamond on phones – as in Figma) -->
+      <!-- Brand mark on a grid -->
       <div class="relative col-span-2 aspect-[314/303] border-t border-line md:col-span-1 md:aspect-auto md:min-h-64 md:border-t-0 md:border-r md:border-b xl:border-t">
         <img src="/images/patterns/mark-grid.svg" alt="" class="absolute inset-0 size-full object-cover" loading="lazy" decoding="async" />
-        <img src={brand.mark} alt="" width="167" height="141" loading="lazy" decoding="async" class="absolute top-1/2 left-1/2 hidden h-auto w-[52%] max-w-[166px] -translate-1/2 md:block" />
-        <img src={brand.markAlt} alt="" width="177" height="185" loading="lazy" decoding="async" class="absolute top-1/2 left-1/2 h-auto w-[56%] -translate-1/2 md:hidden" />
+        <Image
+          src={testornLogo}
+          alt={siteConfig.name}
+          widths={[240, 480]}
+          sizes="200px"
+          class="absolute top-1/2 left-1/2 h-auto w-[65%] max-w-[200px] -translate-1/2 object-contain"
+        />
       </div>
 
       <!-- Bottom row: copyright + credit | privacy | terms -->

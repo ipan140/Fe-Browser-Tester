@@ -1,0 +1,263 @@
+---
+import Container from "@/components/ui/Container.astro";
+import Button from "@/components/ui/Button.astro";
+
+interface StatItem {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  eyebrow: string;
+  title: string;
+  accent: string;
+  description: string;
+  primaryCta: { label: string; href: string };
+  secondaryCta: { label: string; href: string };
+  note: string;
+  card: {
+    status: string;
+    badge: string;
+    metricLabel: string;
+    metricValue: string;
+    trend: string;
+    progress: number;
+    checks: { label: string; done: boolean }[];
+    floatingTop: { title: string; dots: string[] };
+    floatingBottom: { initials: string; title: string; subtitle: string; badge: string };
+  };
+  stats: StatItem[];
+}
+
+const {
+  eyebrow,
+  title,
+  accent,
+  description,
+  primaryCta,
+  secondaryCta,
+  note,
+  card,
+  stats,
+} = Astro.props;
+---
+
+<section class="border-b border-line bg-surface">
+  <Container class="border-x border-line">
+    <div class="grid items-center gap-12 px-5 py-14 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:py-20">
+      <!-- Left column: Copy & CTAs -->
+      <div class="lg:col-span-6" data-reveal>
+        <p class="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-brand">
+          {eyebrow}
+        </p>
+        <h1 class="font-heading text-4xl font-semibold leading-[1.06] tracking-[-0.03em] text-ink sm:text-5xl lg:text-[54px]">
+          {title}{" "}
+          <span class="block text-muted">{accent}</span>
+        </h1>
+        <p class="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+          {description}
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <Button href={primaryCta.href} variant="primary" size="md">
+            {primaryCta.label} →
+          </Button>
+          <Button href={secondaryCta.href} variant="secondary" size="md">
+            {secondaryCta.label}
+          </Button>
+        </div>
+
+        <p class="mt-5 text-xs text-muted">
+          {note}
+        </p>
+      </div>
+
+      <!-- Right column: Readiness / Test Summary Card -->
+      <div class="relative lg:col-span-6 sm:py-6" data-reveal>
+        <!-- Subtle grid background -->
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute -inset-6 rounded-3xl bg-[linear-gradient(to_right,rgba(0,0,0,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,0,0,0.06)_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:radial-gradient(ellipse_at_center,black_55%,transparent_100%)]"
+        />
+        <div
+          class="relative mx-auto max-w-lg rounded-2xl border border-line bg-ink p-6 pb-8 text-white shadow-xl sm:p-7 sm:pb-10"
+          data-home-card
+        >
+          <!-- Floating Top Badge -->
+          <div
+            class="mb-4 hidden items-center gap-3 rounded-xl border border-white/15 bg-ink px-3.5 py-2 shadow-lg sm:inline-flex sm:absolute sm:-top-5 sm:right-6"
+            data-home-float="top"
+          >
+            <span class="text-xs font-medium text-white/90">{card.floatingTop.title}</span>
+            <span class="flex items-center gap-1.5">
+              {card.floatingTop.dots.map((dotClass) => (
+                <span class:list={["h-2.5 w-2.5 rounded-full", dotClass]} />
+              ))}
+            </span>
+          </div>
+
+          <!-- Card Header -->
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs font-medium text-white/80">
+              <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
+              <span>{card.status}</span>
+            </div>
+            <span class="rounded-full border border-white/15 bg-white/10 px-3 py-0.5 text-xs font-medium text-white/90">
+              {card.badge}
+            </span>
+          </div>
+
+          <!-- Metric -->
+          <div class="mt-6">
+            <p class="text-xs text-white/60">{card.metricLabel}</p>
+            <div class="mt-1 flex items-baseline gap-3">
+              <span
+                class="font-heading text-4xl font-semibold tracking-tight text-white sm:text-5xl"
+                data-home-metric={card.metricValue}
+              >
+                {card.metricValue}
+              </span>
+              <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+                {card.trend}
+              </span>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              class="h-full rounded-full bg-brand"
+              data-home-progress={card.progress}
+              style={`width: ${card.progress}%`}
+            />
+          </div>
+
+          <!-- Checkmarks -->
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-xs text-white/75">
+            {card.checks.map((c) => (
+              <span class="inline-flex items-center gap-1.5" data-home-check>
+                <span
+                  class:list={[
+                    "inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px]",
+                    c.done
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : "border border-white/25 text-white/40",
+                  ]}
+                >
+                  {c.done ? "✓" : ""}
+                </span>
+                <span>{c.label}</span>
+              </span>
+            ))}
+          </div>
+
+          <!-- Floating Bottom Notification -->
+          <div
+            class="mt-5 flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-ink px-4 py-2.5 shadow-lg sm:absolute sm:-bottom-9 sm:-left-5 sm:mt-0"
+            data-home-float="bottom"
+          >
+            <div class="flex items-center gap-3">
+              <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white">
+                {card.floatingBottom.initials}
+              </span>
+              <div>
+                <p class="text-xs font-medium text-white">{card.floatingBottom.title}</p>
+                <p class="text-[11px] text-white/60">{card.floatingBottom.subtitle}</p>
+              </div>
+            </div>
+            <span class="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+              {card.floatingBottom.badge}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom 4-column Stats Bar -->
+    <div class="grid grid-cols-2 border-t border-line sm:grid-cols-4" data-stagger>
+      {stats.map((stat, idx) => (
+        <div
+          class:list={[
+            "px-5 py-6 sm:px-8",
+            idx % 2 === 0 ? "border-r border-line" : "",
+            idx < 2 ? "border-b border-line sm:border-b-0" : "",
+            idx < 3 ? "sm:border-r sm:border-line" : "",
+          ]}
+          data-stagger-item
+        >
+          <p class="font-heading text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            {stat.value}
+          </p>
+          <p class="mt-1 text-xs text-muted">{stat.label}</p>
+        </div>
+      ))}
+    </div>
+  </Container>
+</section>
+
+<script>
+  import { animate, stagger } from "motion";
+  import { reduceMotion } from "@/scripts/motion";
+
+  function initHomeHero() {
+    if (reduceMotion()) return;
+
+    const bar = document.querySelector<HTMLElement>("[data-home-progress]");
+    if (bar) {
+      const target = bar.dataset.homeProgress ?? "96";
+      bar.style.width = "0%";
+      animate(
+        bar,
+        { width: `${target}%` },
+        { duration: 1.1, delay: 0.25, ease: [0.22, 1, 0.36, 1] },
+      );
+    }
+
+    const metric = document.querySelector<HTMLElement>("[data-home-metric]");
+    if (metric) {
+      const raw = metric.dataset.homeMetric ?? "96%";
+      const num = parseInt(raw, 10);
+      if (!Number.isNaN(num)) {
+        const suffix = raw.replace(String(num), "");
+        animate(0, num, {
+          duration: 1.1,
+          delay: 0.25,
+          ease: [0.22, 1, 0.36, 1],
+          onUpdate: (latest) => {
+            metric.textContent = `${Math.round(latest)}${suffix}`;
+          },
+        });
+      }
+    }
+
+    const floatTop = document.querySelector<HTMLElement>('[data-home-float="top"]');
+    if (floatTop) {
+      animate(
+        floatTop,
+        { opacity: [0, 1], y: [-10, 0] },
+        { duration: 0.6, delay: 0.45, ease: [0.22, 1, 0.36, 1] },
+      );
+    }
+
+    const floatBottom = document.querySelector<HTMLElement>('[data-home-float="bottom"]');
+    if (floatBottom) {
+      animate(
+        floatBottom,
+        { opacity: [0, 1], y: [12, 0] },
+        { duration: 0.6, delay: 0.6, ease: [0.22, 1, 0.36, 1] },
+      );
+    }
+
+    const checks = document.querySelectorAll<HTMLElement>("[data-home-check]");
+    if (checks.length > 0) {
+      animate(
+        checks,
+        { opacity: [0, 1], y: [6, 0], scale: [0.92, 1] },
+        { duration: 0.45, delay: stagger(0.12, { startDelay: 0.55 }), ease: [0.22, 1, 0.36, 1] },
+      );
+    }
+  }
+
+  initHomeHero();
+  document.addEventListener("astro:page-load", initHomeHero);
+</script>

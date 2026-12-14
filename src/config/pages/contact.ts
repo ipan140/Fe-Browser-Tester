@@ -14,10 +14,10 @@ export const contactPage = {
       "Support, sales, partnerships or press — one form, routed to whoever can actually answer. Median first reply: four hours on weekdays.",
   },
   channels: [
-    { icon: "info", title: "Something's stuck", description: "A task that failed, an approval that won't clear, a bill that looks wrong needs quick attention.", link: { label: "support@example.com", href: "mailto:support@example.com" } },
-    { icon: "building", title: "Studio & agency plans", description: "Multiple client workspaces, procurement, security review all in one secure platform.", link: { label: "Book 20 minutes", href: "mailto:sales@example.com?subject=Book%2020%20minutes" } },
-    { icon: "puzzle", title: "Build on Vaxnori AI", description: "Tool integrations, referral partnerships, accountants and lawyers.", link: { label: "partners@example.com", href: "mailto:partners@example.com" } },
-    { icon: "mic", title: "Story or interview", description: "Founder availability, brand assets, product screenshots ready for launch.", link: { label: "press@example.com", href: "mailto:press@example.com" } },
+    { icon: "info", title: "Test run failed", description: "Need help debugging a flaky selector, WebDriver timeout, or unexpected assertion?", link: { label: "support@example.com", href: "mailto:support@example.com" } },
+    { icon: "building", title: "Team & CI/CD setup", description: "Self-hosted Docker, PostgreSQL, Redis, and automated pipeline integration.", link: { label: "Book 20 minutes", href: "mailto:sales@example.com?subject=Book%2020%20minutes" } },
+    { icon: "puzzle", title: "API & WebDriver", description: "Custom test actions, OpenAPI/Swagger importers, and webhook alerting.", link: { label: "partners@example.com", href: "mailto:partners@example.com" } },
+    { icon: "mic", title: "Feedback & requests", description: "Feature ideas, bug reports, or questions about Browser Tester.", link: { label: "press@example.com", href: "mailto:press@example.com" } },
   ] satisfies { icon: LineIconName; title: string; description: string; link: { label: string; href: string } }[],
   docs: {
     eyebrow: "Faster than a form",
@@ -30,7 +30,7 @@ export const contactPage = {
       map: "/images/contact/office-map.webp",
       rows: [
         { label: "General", value: "hello@example.com" },
-        { label: "Support Hours", value: "Mon-Fri, 7am-7pm PT • in-app chat on Operator and Studio" },
+        { label: "Support Hours", value: "Mon-Fri, 7am-7pm PT • Browser Tester support" },
         { label: "Response Time", value: "4 hours median, 1 business day worst case" },
       ],
     },

@@ -9,7 +9,7 @@ import { contactPage } from "@/config/pages/contact";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getImage } from "@/lib/images";
 
-const { channels, docs, form, locations } = contactPage;
+const { channels, docs, form } = contactPage;
 ---
 
 <BaseLayout {...contactPage.meta}>
@@ -75,42 +75,6 @@ const { channels, docs, form, locations } = contactPage;
         <div data-reveal data-delay="0.1">
           <ContactForm labels={form} />
         </div>
-      </div>
-    </Container>
-  </section>
-
-  <!-- Locations -->
-  <section aria-labelledby="locations-title">
-    <Container bordered class="border-t border-dashed border-t-line-strong pt-14 pb-14 lg:pt-[100px] lg:pb-[100px]">
-      <div data-reveal class="px-6 sm:px-8 lg:px-[50px]">
-        <SectionHeading id="locations-title" eyebrow={locations.eyebrow} title={locations.title} accent={locations.accent} titleClass="max-w-[300px] lg:max-w-[440px]" accentBreak />
-      </div>
-      <div class="relative mt-8 lg:mt-12">
-        <span aria-hidden="true" class="absolute inset-x-0 top-[50px] hidden border-t border-dashed border-line-strong md:block"></span>
-        <span aria-hidden="true" class="absolute inset-x-0 bottom-0 hidden border-t border-dashed border-line-strong md:block"></span>
-        <ul data-stagger data-gap="0.12" class="relative grid px-6 md:grid-cols-3 md:px-4 lg:px-[50px]">
-          {
-            locations.items.map((l) => (
-              <li data-stagger-item class="flex flex-col border-dashed border-line-strong max-md:border-x max-md:not-last:border-b md:border-r md:border-line-strong md:first:border-l">
-                <p class="flex h-10 items-center px-4 font-heading-italic text-[15px] font-medium text-brand-strong md:h-[50px] md:px-5">{l.label}</p>
-                <div class="flex flex-col gap-6 border-t border-dashed border-line-strong p-4 md:border-0 md:p-5">
-                  <div class="bg-dots overflow-hidden p-4 lg:p-5">
-                    <Image src={getImage(l.image)} alt={l.alt} widths={[282, 564, 846]} sizes="(min-width: 1024px) 282px, 90vw" class="h-auto w-full transition-transform duration-700 hover:scale-[1.03]" />
-                  </div>
-                  <div class="flex flex-col gap-2">
-                    <h3 class="font-heading-flex text-h4 font-medium text-ink">{l.city}</h3>
-                    {l.rows.map((r) => (
-                      <p class="flex items-center gap-2 text-sm text-muted">
-                        <LineIcon name={r.icon} class="size-4 shrink-0" />
-                        {r.text}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              </li>
-            ))
-          }
-        </ul>
       </div>
     </Container>
   </section>

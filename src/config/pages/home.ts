@@ -16,9 +16,50 @@ export const homePage = {
     description: siteConfig.description,
   },
 
+  landingHero: {
+    eyebrow: "RUST & AXUM · HEADLESS BROWSER TESTER",
+    title: "Automated testing",
+    accent: "built for speed.",
+    description:
+      "Create projects, define YAML or JSON test scenarios, run headless browser checks, and inspect detailed reports — all from one fast Rust-powered platform.",
+    primaryCta: { label: "Login", href: "/login" },
+    secondaryCta: { label: "How it works", href: "/how-it-works" },
+    note: "Powered by Axum, SQLx, Redis, and headless WebDriver.",
+    card: {
+      status: "Test suite checklist",
+      badge: "Live",
+      metricLabel: "Suite pass rate",
+      metricValue: "96%",
+      trend: "↗ +8% this week",
+      progress: 96,
+      checks: [
+        { label: "Projects", done: true },
+        { label: "Scenarios", done: true },
+        { label: "Assertions", done: true },
+        { label: "Reports", done: true },
+      ],
+      floatingTop: {
+        title: "Checks enabled",
+        dots: ["bg-brand", "bg-emerald-400", "bg-sky-400", "bg-amber-400"],
+      },
+      floatingBottom: {
+        initials: "BT",
+        title: "Login Flow",
+        subtitle: "14 steps · 1.2s",
+        badge: "Passed",
+      },
+    },
+    stats: [
+      { value: "YAML/JSON", label: "Scenario formats" },
+      { value: "Headless", label: "Chrome & WebDriver" },
+      { value: "API + E2E", label: "Unified runner" },
+      { value: "Rust", label: "Axum & SQLx core" },
+    ],
+  },
+
   hero: {
     /** Background of the product preview (exported from Figma at 2x). */
-    background: "/images/home/hero-background.webp",
+    background: "/images/patterns/bg-orange.jpeg",
     title: "Automated browser testing,",
     accent: "built for speed",
     description:
@@ -28,48 +69,48 @@ export const homePage = {
     secondaryCta: { label: "How it works", href: "/how-it-works" },
     /** The animated product preview under the hero. */
     mockup: {
-      label: "Product preview: an automated browser test runner executing scenarios",
-      client: { label: "Project:", name: "Web App", date: "Today" },
-      agent: { name: siteConfig.name, subtitle: "Running E2E test suite", tags: ["YAML", "Runner", "Report"] },
+      label: "Product preview: Testron Studio end-to-end testing workflow",
+      client: { label: "Project:", name: "testing web", date: "Active" },
+      agent: { name: siteConfig.name, subtitle: "Projects · Scenarios · Reports", tags: ["Projects", "Scenarios", "API Test"] },
       tasks: [
-        { title: "Scenario: Login Flow", subtitle: "Headless browser check", tags: ["Auth", "Assert", "DOM"] },
-        { title: "Task: Export Report", subtitle: "JSON & Markdown" },
+        { title: "Scenario: E2E & API", subtitle: "WebDriver & Console Check", tags: ["E2E", "Check Errors", "Viewport"] },
+        { title: "Reports & Artifacts", subtitle: "Pass Rate, Screenshot & Export" },
       ],
       detailsLabel: "Run Details",
-      checklistTitle: "Test Pipeline",
+      checklistTitle: "Dashboard Flow",
       /**
        * The preview plays these steps in a loop (about 3 seconds each), like the live site.
        * `bars` = progress per checklist row (0–100). `highlight` = which card glows.
        */
-      rows: ["Setup", "Navigate", "Assert DOM", "Screenshot", "Report"],
+      rows: ["Create Project", "Add Scenario", "Run WebDriver", "API & Load Test", "Save Report"],
       steps: [
         {
-          label: "Queue",
-          progress: 18,
+          label: "Projects",
+          progress: 25,
           highlight: "agent",
-          bars: [20, 25, 0, 40, 0],
-          toast: { title: "Loading scenario...", subtitle: "login-flow.yaml" },
+          bars: [100, 20, 0, 0, 0],
+          toast: { title: "Project ready", subtitle: "Base URL & env_vars saved" },
+        },
+        {
+          label: "Scenarios",
+          progress: 50,
+          highlight: "launch",
+          bars: [100, 100, 35, 20, 0],
+          toast: { title: "Scenario loaded", subtitle: "JSON / YAML & Swagger" },
         },
         {
           label: "Execute",
-          progress: 51,
-          highlight: "launch",
-          bars: [60, 70, 25, 100, 0],
-          toast: { title: "Running steps...", subtitle: "POST /api/v1/runs" },
-        },
-        {
-          label: "Assert",
-          progress: 82,
+          progress: 78,
           highlight: "outreach",
-          bars: [90, 100, 70, 100, 45],
-          toast: { title: "Capturing artifacts...", subtitle: "/artifacts/run-01.png" },
+          bars: [100, 100, 100, 85, 30],
+          toast: { title: "Running checks...", subtitle: "WebDriver + API Load Test" },
         },
         {
-          label: "Passed",
+          label: "Reports",
           progress: 100,
           highlight: "none",
           bars: [100, 100, 100, 100, 100],
-          toast: { title: "All checks passed", subtitle: "Report ready" },
+          toast: { title: "Report saved", subtitle: "Pass rate & screenshots ready" },
           live: true,
         },
       ] satisfies { label: string; progress: number; highlight: "agent" | "launch" | "outreach" | "none"; bars: number[]; toast: { title: string; subtitle: string }; live?: boolean }[],
