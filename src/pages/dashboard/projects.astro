@@ -103,7 +103,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 </AdminLayout>
 
 <script>
-  import { createProject, deleteProject, invalidateApiCache, listProjects, updateProject } from "../../lib/api";
+  import { createProject, deleteProject, invalidateApiCache, listProjects, listScenarios, triggerRun, updateProject } from "../../lib/api";
   import {
     confirmDelete,
     gotoPage,
@@ -208,10 +208,43 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 
         const runBtn = document.createElement("button");
         runBtn.type = "button";
-        runBtn.title = "Jalankan scenario project ini";
+        runBtn.title = "Jalankan semua scenario project ini (multitasking)";
         runBtn.className = "rounded p-1.5 text-emerald-600 hover:bg-emerald-50 transition";
         runBtn.innerHTML = `<i data-lucide="play" class="h-4 w-4"></i>`;
-        runBtn.addEventListener("click", () => gotoPage("runs", { project: p.id }));
+        runBtn.addEventListener("click", async () => {
+          runBtn.disabled = true;
+          runBtn.classList.add("opacity-50", "cursor-wait");
+          try {
+            const allScenarios = await listScenarios();
+            const scenarios = (allScenarios || []).filter((s: any) => s.project_id === p.id);
+            if (!scenarios.length) {
+              showToast("info", "Project ini belum memiliki scenario.");
+              return;
+            }
+            const runs = await Promise.all(
+              scenarios.map(async (s: any) => {
+                const res = (await triggerRun({ scenario_id: s.id })) as { run_id?: string; id?: string };
+                return {
+                  runId: res?.run_id || res?.id || "",
+                  name: s.name || s.id,
+                };
+              }),
+            );
+            const validRuns = runs.filter((r) => r.runId);
+            if (validRuns.length > 0) {
+              sessionStorage.setItem("bt_parallel_runs", JSON.stringify(validRuns));
+              showToast("success", `${validRuns.length} scenario dijalankan secara paralel.`);
+              gotoPage("runs", { parallel: "1" });
+            } else {
+              gotoPage("runs", { scenario: scenarios[0].id, autostart: "1" });
+            }
+          } catch (err) {
+            showError(err instanceof Error ? err.message : "Gagal menjalankan scenario");
+          } finally {
+            runBtn.disabled = false;
+            runBtn.classList.remove("opacity-50", "cursor-wait");
+          }
+        });
 
         const del = document.createElement("button");
         del.type = "button";

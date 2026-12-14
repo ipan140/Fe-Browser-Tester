@@ -981,11 +981,41 @@ document.getElementById("api-test-form")?.addEventListener("submit", async (e) =
     }
     const body = bodyRaw ? JSON.parse(bodyRaw) : undefined;
     const res = await runApiTest({ method, url, headers, body, persist: true });
+    let formattedBody = res.body_preview || "";
+    if (formattedBody) {
+      try {
+        formattedBody = JSON.stringify(JSON.parse(formattedBody), null, 2);
+      } catch {
+        // keep raw text if not valid JSON
+      }
+      formattedBody = formattedBody
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
     out.innerHTML = `
       <p><strong>Status:</strong> ${res.status} (${res.passed ? "PASSED" : "FAILED"}) • <strong>Latency:</strong> ${res.latency_ms} ms</p>
       <p><strong>Security Headers:</strong> HSTS: ${res.security.hsts ? "✓" : "✕"} | X-Frame-Options: ${res.security.x_frame_options ? "✓" : "✕"} | X-Content-Type: ${res.security.x_content_type_options ? "✓" : "✕"} | Stack Leak: ${res.security.stack_trace_leak ? "⚠️ YA" : "Aman"}</p>
-      ${res.body_preview ? `<pre class="mt-2 max-h-40 overflow-auto rounded bg-surface p-2 font-mono text-[11px] text-ink">${res.body_preview}</pre>` : ""}
+      ${
+        formattedBody
+          ? `<div class="mt-3">
+              <div class="mb-1 flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wide text-ink/60">Response Body</span>
+                <button type="button" id="copy-api-body-btn" class="rounded border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink hover:bg-ink/5">Copy</button>
+              </div>
+              <pre class="max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-zinc-900 p-3 font-mono text-xs leading-relaxed text-emerald-300">${formattedBody}</pre>
+            </div>`
+          : ""
+      }
     `;
+    document.getElementById("copy-api-body-btn")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(res.body_preview || "");
+        showToast("success", "Response body disalin");
+      } catch {
+        showToast("error", "Gagal menyalin");
+      }
+    });
     showToast(res.passed ? "success" : "error", `API Test: ${res.status} (${res.latency_ms}ms)`);
     // Beri tahu bila URL yang diuji bukan milik collection yang sedang dibuka,
     // supaya hasilnya tidak terlihat "hilang" dari tabel riwayat.

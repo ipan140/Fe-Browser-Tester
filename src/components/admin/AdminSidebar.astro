@@ -1,4 +1,6 @@
 ---
+import { Image } from "astro:assets";
+import testornLogo from "@/assets/Testorn.jpeg";
 import { ADMIN_ROUTES } from "../../lib/admin-ui";
 
 interface Props {
@@ -28,9 +30,14 @@ const idleCls = "text-zinc-300 hover:bg-white/10 hover:text-white";
     class="flex h-16 items-center justify-between gap-3 px-4"
     style="border-bottom: 1px solid #27272a;"
   >
-    <div class="flex items-center gap-3 overflow-hidden">
-      <img src="/brand/mark.svg" alt="Browser Tester" class="h-7 w-7 shrink-0" />
-      <p class="sidebar-label truncate font-heading-flex text-sm font-semibold text-white">Browser Tester</p>
+    <div class="flex flex-1 items-center overflow-hidden">
+      <div class="flex w-full items-center justify-center rounded-md bg-white px-2 py-1.5">
+        <Image src={testornLogo} alt="Testron Studio" widths={[200, 400]} sizes="200px" class="sidebar-label h-auto max-h-9 w-full object-contain" />
+        <div class="hidden flex-col items-center leading-tight [[data-collapsed='true']_&]:flex">
+          <span class="text-[9px] font-bold tracking-wider text-brand">STUDIO</span>
+          <span class="text-[11px] font-extrabold text-zinc-900">Testron</span>
+        </div>
+      </div>
     </div>
     <button
       id="mobile-sidebar-close"
