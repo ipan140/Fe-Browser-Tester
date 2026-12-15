@@ -15,8 +15,8 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         <p class="text-xs text-ink/60">Setiap project punya base URL dan environment variables sendiri.</p>
       </div>
       <div class="flex items-center gap-3">
-        <button id="refresh-projects" type="button" class="text-sm font-medium text-brand hover:underline">
-          Refresh
+        <button id="refresh-projects" type="button" title="Refresh" aria-label="Refresh" class="rounded p-1.5 text-brand hover:bg-brand/10 transition">
+          <i data-lucide="refresh-cw" class="h-4 w-4"></i>
         </button>
         <button
           id="open-project-modal"
@@ -177,7 +177,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       edit.title = "Edit Project";
       edit.className = "rounded p-1.5 text-ink/70 hover:bg-ink/5 hover:text-ink transition";
       edit.innerHTML = `<i data-lucide="pencil" class="h-4 w-4"></i>`;
-      edit.addEventListener("click", () => openEditProject(p));
+      edit.addEventListener("click", () => startEditProject(p));
 
       const scenBtn = document.createElement("button");
       scenBtn.type = "button";

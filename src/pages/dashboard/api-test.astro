@@ -276,8 +276,8 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
           </p>
         </div>
         <div class="flex items-center gap-2">
-          <button id="refresh-api-history" type="button" class="text-sm font-medium text-brand hover:underline">
-            Refresh
+          <button id="refresh-api-history" type="button" title="Refresh" aria-label="Refresh" class="rounded p-1.5 text-brand hover:bg-brand/10 transition">
+            <i data-lucide="refresh-cw" class="h-4 w-4"></i>
           </button>
           <button
             id="clear-api-history"

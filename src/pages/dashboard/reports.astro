@@ -67,8 +67,8 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
           <option value="passed">Passed</option>
           <option value="failed">Failed</option>
         </select>
-        <button id="refresh-reports" type="button" class="text-sm font-medium text-brand hover:underline">
-          Refresh
+        <button id="refresh-reports" type="button" title="Refresh" aria-label="Refresh" class="rounded p-1.5 text-brand hover:bg-brand/10 transition">
+          <i data-lucide="refresh-cw" class="h-4 w-4"></i>
         </button>
       </div>
     </div>

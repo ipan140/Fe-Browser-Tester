@@ -99,7 +99,7 @@ const { title, active, charts = false, subtitle, heading } = Astro.props;
     </div>
 
     <script>
-      import { closeInfoModal, refreshIcons, requireAuth } from "../lib/admin-ui";
+      import { closeInfoModal, hidePageLoading, refreshIcons, requireAuth, showPageLoading } from "../lib/admin-ui";
 
       // Guard auth + wiring modal info berlaku untuk semua halaman admin.
       if (requireAuth()) {
@@ -117,6 +117,15 @@ const { title, active, charts = false, subtitle, heading } = Astro.props;
       initLayoutIcons();
       // Lucide dimuat dari CDN, jadi bisa belum siap saat script ini jalan.
       window.addEventListener("load", initLayoutIcons);
+      window.addEventListener("pageshow", hidePageLoading);
+
+      // Tampilkan loading overlay otomatis saat berpindah antar halaman dashboard
+      document.addEventListener("click", (e) => {
+        const link = (e.target as HTMLElement | null)?.closest('a[href^="/dashboard"]') as HTMLAnchorElement | null;
+        if (link && !link.target && link.href !== window.location.href) {
+          showPageLoading("Memuat halaman...");
+        }
+      });
 
       document.getElementById("close-info-modal")?.addEventListener("click", closeInfoModal);
       document.getElementById("ok-info-modal")?.addEventListener("click", closeInfoModal);

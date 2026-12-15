@@ -59,8 +59,8 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
   <div class="rounded-card border border-line bg-surface p-6">
     <div class="flex items-center justify-between">
       <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Projects Terbaru</h2>
-      <button id="refresh-overview" type="button" class="text-sm font-medium text-brand hover:underline">
-        Refresh
+      <button id="refresh-overview" type="button" title="Refresh" aria-label="Refresh" class="rounded p-1.5 text-brand hover:bg-brand/10 transition">
+        <i data-lucide="refresh-cw" class="h-4 w-4"></i>
       </button>
     </div>
     <div class="mt-4 overflow-x-auto rounded-lg border border-line">

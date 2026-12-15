@@ -91,6 +91,7 @@ export type AdminPage = keyof typeof ADMIN_ROUTES;
 
 /** Pindah halaman admin (pengganti switchTab versi lama). */
 export function gotoPage(page: AdminPage, params?: Record<string, string>): void {
+  showPageLoading("Memuat halaman...");
   const base = ADMIN_ROUTES[page] ?? ADMIN_ROUTES.overview;
   if (!params || Object.keys(params).length === 0) {
     window.location.href = base;
@@ -132,6 +133,36 @@ export function renderPagination(
   container.querySelector('[data-pg="next"]')?.addEventListener("click", () => {
     if (page < totalPages) opts.onPageChange(page + 1);
   });
+}
+
+/** Tampilkan global loading overlay yang bisa dipanggil dari halaman mana saja. */
+export function showPageLoading(message = "Memproses..."): void {
+  let el = document.getElementById("global-page-loading");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "global-page-loading";
+    el.className =
+      "fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-[1px]";
+    el.innerHTML = `
+      <div class="flex items-center gap-3 rounded-xl border border-line bg-surface px-5 py-3.5 shadow-xl">
+        <div class="h-5 w-5 animate-spin rounded-full border-2 border-brand/20 border-t-brand"></div>
+        <span id="global-page-loading-text" class="text-sm font-medium text-ink"></span>
+      </div>
+    `;
+    document.body.appendChild(el);
+  }
+  const textEl = document.getElementById("global-page-loading-text");
+  if (textEl) textEl.textContent = message;
+  el.classList.remove("hidden");
+  el.classList.add("flex");
+}
+
+/** Sembunyikan global loading overlay. */
+export function hidePageLoading(): void {
+  const el = document.getElementById("global-page-loading");
+  if (!el) return;
+  el.classList.add("hidden");
+  el.classList.remove("flex");
 }
 
 /** Ambil parameter dari query string. */

@@ -155,8 +155,11 @@ function renderSwaggerCollections() {
         </div>`,
       );
     });
-    tr.querySelector(".btn-open-col")?.addEventListener("click", () => {
-      const titleEl = document.getElementById("swagger-collection-title");
+    tr.querySelector(".btn-open-col")?.addEventListener("click", async () => {
+      const { showPageLoading, hidePageLoading } = await import("./admin-ui");
+      showPageLoading("Memuat endpoint...");
+      try {
+        const titleEl = document.getElementById("swagger-collection-title");
       if (titleEl) titleEl.textContent = col.source;
 
       // Ganti collection = konteks baru. Filter milik collection sebelumnya
@@ -175,6 +178,9 @@ function renderSwaggerCollections() {
       loadApiHistory();
       swaggerListView?.classList.add("hidden");
       apiRunnerView?.classList.remove("hidden");
+      } finally {
+        requestAnimationFrame(() => hidePageLoading());
+      }
     });
     tr.querySelector(".btn-edit-col")?.addEventListener("click", () => {
       openSwaggerEditModal(col.id);
