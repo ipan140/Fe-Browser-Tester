@@ -206,6 +206,22 @@ function renderReportsTable() {
                       >
                         <i data-lucide="file-down" class="h-4 w-4"></i>
                       </button>
+                      <button
+                        type="button"
+                        data-bug-id="${id}"
+                        title="Export Bug Evidence Bundle (JSON)"
+                        class="btn-bug-bundle rounded p-1.5 text-zinc-600 hover:bg-zinc-100 transition"
+                      >
+                        <i data-lucide="bug" class="h-4 w-4"></i>
+                      </button>
+                      <button
+                        type="button"
+                        data-webhook-id="${id}"
+                        title="Kirim ke Webhook / Issue Tracker (masukkan link)"
+                        class="btn-send-webhook rounded p-1.5 text-indigo-600 hover:bg-indigo-50 transition"
+                      >
+                        <i data-lucide="send" class="h-4 w-4"></i>
+                      </button>
                       ${
                         status === "failed"
                           ? `<button
@@ -314,6 +330,58 @@ function renderReportsTable() {
     });
   });
 
+  el.querySelectorAll(".btn-send-webhook").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = (btn as HTMLElement).dataset.webhookId;
+      if (!id) return;
+      const cleanUrl = (localStorage.getItem("bt_issue_webhook_url") || "").trim();
+      if (!cleanUrl) {
+        showError("Webhook URL belum diatur. Silakan atur terlebih dahulu di menu Settings.");
+        return;
+      }
+      try {
+        const rep = (await getReport(id)) as any;
+        const status = String(rep?.status || "unknown").toUpperCase();
+        const title = `[Testron Studio] Run ${id} — ${status}`;
+        const payload = {
+          title,
+          content: `**${title}**\nDuration: ${rep?.duration_ms ?? 0} ms\nError: ${rep?.error || "-"}`,
+          text: `${title} | Duration: ${rep?.duration_ms ?? 0} ms | Error: ${rep?.error || "-"}`,
+          report: rep,
+        };
+        const res = await fetch(cleanUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast("success", "Berhasil dikirim ke link Webhook / Issue Tracker");
+      } catch (err) {
+        showError(err instanceof Error ? err.message : "Gagal mengirim ke Webhook");
+      }
+    });
+  });
+
+  el.querySelectorAll(".btn-bug-bundle").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = (btn as HTMLElement).dataset.bugId;
+      if (!id) return;
+      try {
+        const rep = await getReport(id);
+        const blob = new Blob([JSON.stringify(rep, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `bug-evidence-${id}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("success", "Bug Evidence Bundle berhasil diunduh");
+      } catch (err) {
+        showError(err instanceof Error ? err.message : "Gagal mengunduh Bug Evidence Bundle");
+      }
+    });
+  });
+
   el.querySelectorAll(".btn-pdf-report").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const id = (btn as HTMLElement).dataset.pdfId;
@@ -350,8 +418,12 @@ async function loadReports() {
   if (!el) return;
   el.textContent = "Memuat...";
   try {
+    const statusSel = document.getElementById("report-status-filter") as HTMLSelectElement | null;
     const [reports, scenarios, projects] = await Promise.all([
-      listReports() as Promise<any[]>,
+      listReports({
+        status: statusSel?.value || undefined,
+        project_id: filterSel?.value || undefined,
+      }) as Promise<any[]>,
       listScenarios() as Promise<any[]>,
       listProjects(),
     ]);
@@ -382,6 +454,15 @@ const infoTitle = document.getElementById("info-modal-title");
 const infoBody = document.getElementById("info-modal-body");
 
 // showInfoModal/closeInfoModal diimpor dari lib/admin-ui (markup modal ada di layout).
+
+  document.getElementById("report-status-filter")?.addEventListener("change", () => {
+    reportPage = 1;
+    loadReports();
+  });
+  document.getElementById("report-project-filter")?.addEventListener("change", () => {
+    reportPage = 1;
+    loadReports();
+  });
 
   // Muat data awal
   loadReports();

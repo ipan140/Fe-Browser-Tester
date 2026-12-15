@@ -84,6 +84,7 @@ export const ADMIN_ROUTES = {
   runs: "/dashboard/runs",
   reports: "/dashboard/reports",
   "api-test": "/dashboard/api-test",
+  settings: "/dashboard/settings",
 } as const;
 
 export type AdminPage = keyof typeof ADMIN_ROUTES;
@@ -97,6 +98,40 @@ export function gotoPage(page: AdminPage, params?: Record<string, string>): void
   }
   const qs = new URLSearchParams(params).toString();
   window.location.href = `${base}?${qs}`;
+}
+
+/** Render bar pagination standar (Menampilkan 1-10 dari N | Prev | Hal X/Y | Next). */
+export function renderPagination(
+  container: HTMLElement | null,
+  opts: {
+    page: number;
+    pageSize: number;
+    total: number;
+    label: string;
+    onPageChange: (nextPage: number) => void;
+  },
+): void {
+  if (!container) return;
+  const totalPages = Math.max(1, Math.ceil(opts.total / opts.pageSize));
+  const page = Math.min(Math.max(1, opts.page), totalPages);
+  const start = opts.total === 0 ? 0 : (page - 1) * opts.pageSize + 1;
+  const end = Math.min(page * opts.pageSize, opts.total);
+
+  container.innerHTML = `
+    <span>Menampilkan ${start}–${end} dari ${opts.total} ${opts.label}</span>
+    <div class="flex items-center gap-2">
+      <button type="button" data-pg="prev" class="rounded border border-line px-2.5 py-1 text-xs ${page <= 1 ? "opacity-40 cursor-not-allowed" : "hover:bg-ink/5"}" ${page <= 1 ? "disabled" : ""}>Prev</button>
+      <span class="text-xs font-medium text-ink">Hal ${page} / ${totalPages}</span>
+      <button type="button" data-pg="next" class="rounded border border-line px-2.5 py-1 text-xs ${page >= totalPages ? "opacity-40 cursor-not-allowed" : "hover:bg-ink/5"}" ${page >= totalPages ? "disabled" : ""}>Next</button>
+    </div>
+  `;
+
+  container.querySelector('[data-pg="prev"]')?.addEventListener("click", () => {
+    if (page > 1) opts.onPageChange(page - 1);
+  });
+  container.querySelector('[data-pg="next"]')?.addEventListener("click", () => {
+    if (page < totalPages) opts.onPageChange(page + 1);
+  });
 }
 
 /** Ambil parameter dari query string. */

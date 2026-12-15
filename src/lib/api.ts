@@ -333,8 +333,14 @@ export function getRunStatus(runId: string): Promise<unknown> {
   return request(`/api/v1/runs/${runId}/status`);
 }
 
-export function listReports(): Promise<unknown[]> {
-  return request("/api/v1/reports", {}, LIST_CACHE_TTL_MS);
+export function listReports(params?: { status?: string; project_id?: string; page?: number; limit?: number }): Promise<unknown[]> {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set("status", params.status);
+  if (params?.project_id) qs.set("project_id", params.project_id);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.limit) qs.set("limit", String(params.limit));
+  const query = qs.toString();
+  return request(`/api/v1/reports${query ? `?${query}` : ""}`, {}, LIST_CACHE_TTL_MS);
 }
 
 export function getReport(runId: string): Promise<unknown> {
@@ -475,4 +481,35 @@ export function screenshotUrl(path?: string | null): string | null {
   const clean = rel.replace(/^\/+/, "");
   if (!clean) return null;
   return `${API_BASE_URL}/artifacts/screenshots/${clean}`;
+}
+
+export interface WebhookItem {
+  id: string;
+  name: string;
+  platform: string;
+  url: string;
+  is_default: boolean;
+}
+
+export function listWebhooks(): Promise<WebhookItem[]> {
+  return request("/api/v1/webhooks");
+}
+
+export function createWebhook(payload: { name: string; platform: string; url: string }): Promise<WebhookItem> {
+  return request("/api/v1/webhooks", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export function setDefaultWebhook(id: string): Promise<void> {
+  return request(`/api/v1/webhooks/${id}/default`, { method: "PATCH" });
+}
+
+export function deleteWebhook(id: string): Promise<void> {
+  return request(`/api/v1/webhooks/${id}`, { method: "DELETE" });
+}
+
+export function updateWebhook(
+  id: string,
+  payload: { name: string; platform: string; url: string },
+): Promise<WebhookItem> {
+  return request(`/api/v1/webhooks/${id}`, { method: "PUT", body: JSON.stringify(payload) });
 }

@@ -149,6 +149,161 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     openProjectModal();
   }
 
+  let projectPage = 1;
+  const PROJECT_PAGE_SIZE = 10;
+  let allProjectsCache: any[] = [];
+
+  function renderProjectsPage() {
+    const total = allProjectsCache.length;
+    const totalPages = Math.max(1, Math.ceil(total / PROJECT_PAGE_SIZE));
+    if (projectPage > totalPages) projectPage = totalPages;
+    const start = (projectPage - 1) * PROJECT_PAGE_SIZE;
+    const pageItems = allProjectsCache.slice(start, start + PROJECT_PAGE_SIZE);
+
+    const tbody = document.getElementById("projects-tbody");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    for (const p of pageItems) {
+      const tr = document.createElement("tr");
+      tr.className = "hover:bg-ink/[0.02]";
+
+      const tdAct = document.createElement("td");
+      tdAct.className = "border-r border-line px-4 py-3 whitespace-nowrap";
+      const actWrap = document.createElement("div");
+      actWrap.className = "flex items-center gap-1";
+
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.title = "Edit Project";
+      edit.className = "rounded p-1.5 text-ink/70 hover:bg-ink/5 hover:text-ink transition";
+      edit.innerHTML = `<i data-lucide="pencil" class="h-4 w-4"></i>`;
+      edit.addEventListener("click", () => openEditProject(p));
+
+      const scenBtn = document.createElement("button");
+      scenBtn.type = "button";
+      scenBtn.title = "Lihat Scenario project ini";
+      scenBtn.className = "rounded p-1.5 text-brand hover:bg-brand/10 transition";
+      scenBtn.innerHTML = `<i data-lucide="layers" class="h-4 w-4"></i>`;
+      scenBtn.addEventListener("click", () => gotoPage("scenarios", { project: p.id }));
+
+      const runBtn = document.createElement("button");
+      runBtn.type = "button";
+      runBtn.title = "Jalankan semua scenario project ini (multitasking)";
+      runBtn.className = "rounded p-1.5 text-emerald-600 hover:bg-emerald-50 transition";
+      runBtn.innerHTML = `<i data-lucide="play" class="h-4 w-4"></i>`;
+      runBtn.addEventListener("click", async () => {
+        runBtn.disabled = true;
+        runBtn.classList.add("opacity-50", "cursor-wait");
+        try {
+          const allScenarios = await listScenarios();
+          const scenarios = (allScenarios || []).filter((s: any) => s.project_id === p.id);
+          if (!scenarios.length) {
+            showToast("info", "Project ini belum memiliki scenario.");
+            return;
+          }
+          const runs = await Promise.all(
+            scenarios.map(async (s: any) => {
+              const res = (await triggerRun({ scenario_id: s.id })) as { run_id?: string; id?: string };
+              return { runId: res?.run_id || res?.id || "", name: s.name || s.id };
+            }),
+          );
+          const validRuns = runs.filter((r) => r.runId);
+          if (validRuns.length > 0) {
+            sessionStorage.setItem("bt_parallel_runs", JSON.stringify(validRuns));
+            showToast("success", `${validRuns.length} scenario dijalankan secara paralel.`);
+            gotoPage("runs", { parallel: "1" });
+          } else {
+            gotoPage("runs", { scenario: scenarios[0].id, autostart: "1" });
+          }
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Gagal menjalankan scenario");
+        } finally {
+          runBtn.disabled = false;
+          runBtn.classList.remove("opacity-50", "cursor-wait");
+        }
+      });
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.title = "Hapus Project";
+      del.className = "rounded p-1.5 text-red-600 hover:bg-red-50 transition";
+      del.innerHTML = `<i data-lucide="trash-2" class="h-4 w-4"></i>`;
+      del.addEventListener("click", async () => {
+        if (!(await confirmDelete(`Hapus project "${p.name}"?`))) return;
+        try {
+          await deleteProject(p.id);
+          showToast("success", "Project berhasil dihapus");
+          loadProjects();
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Gagal menghapus project");
+        }
+      });
+
+      const infoBtn = document.createElement("button");
+      infoBtn.type = "button";
+      infoBtn.title = "Detail Project";
+      infoBtn.className = "rounded p-1.5 text-ink/60 hover:bg-ink/5 hover:text-ink transition";
+      infoBtn.innerHTML = `<i data-lucide="info" class="h-4 w-4"></i>`;
+      infoBtn.addEventListener("click", () =>
+        showInfoModal(`Detail Project: ${p.name}`, {
+          ID: p.id,
+          "Nama Project": p.name,
+          "Base URL": p.base_url,
+          "Env Vars": p.env_vars && Object.keys(p.env_vars).length > 0 ? JSON.stringify(p.env_vars, null, 2) : "-",
+          Dibuat: p.created_at ? new Date(p.created_at).toLocaleString("id-ID") : "-",
+        }),
+      );
+
+      actWrap.append(infoBtn, edit, scenBtn, runBtn, del);
+      tdAct.appendChild(actWrap);
+
+      const tdName = document.createElement("td");
+      tdName.className = "border-r border-line px-4 py-3 font-medium text-ink";
+      tdName.textContent = p.name;
+
+      const tdUrl = document.createElement("td");
+      tdUrl.className = "border-r border-line px-4 py-3 text-xs text-ink/70";
+      tdUrl.textContent = p.base_url;
+
+      const envCount = p.env_vars && typeof p.env_vars === "object" ? Object.keys(p.env_vars).length : 0;
+      const tdEnv = document.createElement("td");
+      tdEnv.className = "border-r border-line px-4 py-3 text-xs text-ink/60";
+      tdEnv.textContent = `${envCount} variabel`;
+
+      const tdId = document.createElement("td");
+      tdId.className = "px-4 py-3 font-mono text-xs text-ink/50";
+      tdId.textContent = p.id;
+
+      tr.append(tdAct, tdName, tdUrl, tdEnv, tdId);
+      tbody.appendChild(tr);
+    }
+
+    const pager = document.getElementById("projects-pager");
+    if (pager) {
+      pager.innerHTML = `
+        <span>Menampilkan ${start + 1}–${Math.min(start + PROJECT_PAGE_SIZE, total)} dari ${total} project</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="proj-prev" class="rounded border border-line px-2.5 py-1 text-xs ${projectPage <= 1 ? "opacity-40 cursor-not-allowed" : "hover:bg-ink/5"}" ${projectPage <= 1 ? "disabled" : ""}>Prev</button>
+          <span class="text-xs font-medium text-ink">Hal ${projectPage} / ${totalPages}</span>
+          <button type="button" id="proj-next" class="rounded border border-line px-2.5 py-1 text-xs ${projectPage >= totalPages ? "opacity-40 cursor-not-allowed" : "hover:bg-ink/5"}" ${projectPage >= totalPages ? "disabled" : ""}>Next</button>
+        </div>
+      `;
+      document.getElementById("proj-prev")?.addEventListener("click", () => {
+        if (projectPage > 1) {
+          projectPage--;
+          renderProjectsPage();
+        }
+      });
+      document.getElementById("proj-next")?.addEventListener("click", () => {
+        if (projectPage < totalPages) {
+          projectPage++;
+          renderProjectsPage();
+        }
+      });
+    }
+    refreshIcons();
+  }
+
   async function loadProjects() {
     const el = document.getElementById("projects-list");
     if (!el) return;
@@ -159,6 +314,8 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         el.textContent = "Belum ada project. Klik + Project Baru untuk menambahkan.";
         return;
       }
+      allProjectsCache = projects;
+      projectPage = 1;
       el.innerHTML = `
         <div class="overflow-x-auto rounded-lg border border-line">
           <table class="w-full border-collapse text-left text-sm">
@@ -173,117 +330,11 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
             </thead>
             <tbody id="projects-tbody" class="divide-y divide-line text-ink/80"></tbody>
           </table>
-        </div>`;
-      const tbody = document.getElementById("projects-tbody");
-      if (!tbody) return;
-      for (const p of projects) {
-        const envCount = p.env_vars ? Object.keys(p.env_vars).length : 0;
-        const tr = document.createElement("tr");
-        tr.className = "hover:bg-ink/5 transition";
-        tr.innerHTML = `
-          <td class="border-r border-line px-4 py-3"></td>
-          <td class="border-r border-line px-4 py-3 font-medium text-ink">${p.name}</td>
-          <td class="border-r border-line px-4 py-3 text-ink/70">${p.base_url}</td>
-          <td class="border-r border-line px-4 py-3 text-xs text-ink/60">${envCount} variabel</td>
-          <td class="px-4 py-3 font-mono text-xs text-ink/60">${p.id}</td>
-        `;
-        const actionTd = tr.firstElementChild!;
-        const actions = document.createElement("div");
-        actions.className = "flex items-center gap-2";
+        </div>
+        <div id="projects-pager" class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/60"></div>`;
+      renderProjectsPage();
 
-        const editBtn = document.createElement("button");
-        editBtn.type = "button";
-        editBtn.title = "Edit Project";
-        editBtn.className = "rounded p-1.5 text-ink/70 hover:bg-ink/10 hover:text-ink transition";
-        editBtn.innerHTML = `<i data-lucide="pencil" class="h-4 w-4"></i>`;
-        editBtn.addEventListener("click", () => startEditProject(p));
-
-        // Scenario & Runs sekarang halaman terpisah.
-        const scenBtn = document.createElement("button");
-        scenBtn.type = "button";
-        scenBtn.title = "Lihat Scenario project ini";
-        scenBtn.className = "rounded p-1.5 text-brand hover:bg-brand/10 transition";
-        scenBtn.innerHTML = `<i data-lucide="layers" class="h-4 w-4"></i>`;
-        scenBtn.addEventListener("click", () => gotoPage("scenarios", { project: p.id }));
-
-        const runBtn = document.createElement("button");
-        runBtn.type = "button";
-        runBtn.title = "Jalankan semua scenario project ini (multitasking)";
-        runBtn.className = "rounded p-1.5 text-emerald-600 hover:bg-emerald-50 transition";
-        runBtn.innerHTML = `<i data-lucide="play" class="h-4 w-4"></i>`;
-        runBtn.addEventListener("click", async () => {
-          runBtn.disabled = true;
-          runBtn.classList.add("opacity-50", "cursor-wait");
-          try {
-            const allScenarios = await listScenarios();
-            const scenarios = (allScenarios || []).filter((s: any) => s.project_id === p.id);
-            if (!scenarios.length) {
-              showToast("info", "Project ini belum memiliki scenario.");
-              return;
-            }
-            const runs = await Promise.all(
-              scenarios.map(async (s: any) => {
-                const res = (await triggerRun({ scenario_id: s.id })) as { run_id?: string; id?: string };
-                return {
-                  runId: res?.run_id || res?.id || "",
-                  name: s.name || s.id,
-                };
-              }),
-            );
-            const validRuns = runs.filter((r) => r.runId);
-            if (validRuns.length > 0) {
-              sessionStorage.setItem("bt_parallel_runs", JSON.stringify(validRuns));
-              showToast("success", `${validRuns.length} scenario dijalankan secara paralel.`);
-              gotoPage("runs", { parallel: "1" });
-            } else {
-              gotoPage("runs", { scenario: scenarios[0].id, autostart: "1" });
-            }
-          } catch (err) {
-            showError(err instanceof Error ? err.message : "Gagal menjalankan scenario");
-          } finally {
-            runBtn.disabled = false;
-            runBtn.classList.remove("opacity-50", "cursor-wait");
-          }
-        });
-
-        const del = document.createElement("button");
-        del.type = "button";
-        del.title = "Hapus Project";
-        del.className = "rounded p-1.5 text-red-600 hover:bg-red-50 transition";
-        del.innerHTML = `<i data-lucide="trash-2" class="h-4 w-4"></i>`;
-        del.addEventListener("click", async () => {
-          if (!(await confirmDelete(`Hapus project "${p.name}"?`))) return;
-          try {
-            await deleteProject(p.id);
-            showToast("success", "Project berhasil dihapus");
-            loadProjects();
-          } catch (err) {
-            showError(err instanceof Error ? err.message : "Gagal menghapus project");
-          }
-        });
-
-        const infoBtn = document.createElement("button");
-        infoBtn.type = "button";
-        infoBtn.title = "Detail Project";
-        infoBtn.className = "rounded p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink transition";
-        infoBtn.innerHTML = `<i data-lucide="info" class="h-4 w-4"></i>`;
-        infoBtn.addEventListener("click", () => {
-          showInfoModal(
-            `Detail Project: ${p.name}`,
-            `<div class="space-y-2 text-xs">
-              <p><strong>Nama:</strong> ${p.name}</p>
-              <p><strong>Base URL:</strong> ${p.base_url}</p>
-              <p><strong>ID:</strong> <span class="font-mono">${p.id}</span></p>
-              <p><strong>Dibuat:</strong> ${new Date(p.created_at).toLocaleString("id-ID")}</p>
-            </div>`,
-          );
-        });
-
-        actions.append(infoBtn, editBtn, scenBtn, runBtn, del);
-        actionTd.appendChild(actions);
-        tbody.appendChild(tr);
-      }
-      refreshIcons();
+        // rendered by renderProjectsPage()
     } catch (err) {
       el.textContent = err instanceof Error ? err.message : "Gagal memuat projects";
     }

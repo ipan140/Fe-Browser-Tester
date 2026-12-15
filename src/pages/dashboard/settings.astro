@@ -1,0 +1,243 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout
+  title="Settings"
+  active="settings"
+  heading="Settings"
+  subtitle="Kelola banyak tujuan Webhook & Issue Tracker, lalu pilih mana yang menjadi Default."
+>
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Form Tambah Webhook -->
+    <div class="rounded-card border border-line bg-surface p-6 lg:col-span-5">
+      <h2 class="font-heading-flex text-lg font-semibold text-ink">Tambah Webhook / Issue Tracker</h2>
+      <p class="mt-1 text-xs text-ink/60">
+        Simpan beberapa link tujuan (Discord, Slack, n8n, Zapier, GitHub/Jira bridge) dan atur salah satunya sebagai Default.
+      </p>
+
+      <form id="settings-webhook-form" class="mt-5 space-y-4">
+        <div>
+          <label for="wh-name" class="block text-xs font-medium text-ink/80">Nama / Label</label>
+          <input
+            id="wh-name"
+            type="text"
+            required
+            placeholder="Misal: Discord QA Team / Jira n8n"
+            class="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="wh-platform" class="block text-xs font-medium text-ink/80">Platform</label>
+          <select
+            id="wh-platform"
+            class="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+          >
+            <option value="Discord">Discord</option>
+            <option value="Slack">Slack</option>
+            <option value="n8n / Zapier">n8n / Zapier</option>
+            <option value="GitHub / Jira">GitHub / Jira</option>
+            <option value="Custom Webhook">Custom Webhook</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="wh-url" class="block text-xs font-medium text-ink/80">Webhook URL</label>
+          <input
+            id="wh-url"
+            type="url"
+            required
+            placeholder="https://..."
+            class="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+        >
+          + Tambah ke Daftar
+        </button>
+      </form>
+    </div>
+
+    <!-- Daftar Card Webhook -->
+    <div class="rounded-card border border-line bg-surface p-6 lg:col-span-7">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-heading-flex text-lg font-semibold text-ink">Daftar Webhook Tersimpan</h2>
+          <p class="mt-1 text-xs text-ink/60">
+            Tombol kirim di halaman Reports akan otomatis mengirim ke card yang berstatus <strong>Default</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div id="webhook-cards-list" class="mt-5 grid gap-3 sm:grid-cols-2"></div>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { createWebhook, deleteWebhook, listWebhooks, setDefaultWebhook, updateWebhook, type WebhookItem } from "../../lib/api";
+  import { showError, showToast } from "../../lib/admin-ui";
+
+  const DEFAULT_URL_KEY = "bt_issue_webhook_url";
+  let editingWebhookId: string | null = null;
+
+  const form = document.getElementById("settings-webhook-form") as HTMLFormElement | null;
+  const nameInput = document.getElementById("wh-name") as HTMLInputElement | null;
+  const platformSelect = document.getElementById("wh-platform") as HTMLSelectElement | null;
+  const urlInput = document.getElementById("wh-url") as HTMLInputElement | null;
+  const listEl = document.getElementById("webhook-cards-list");
+
+  function syncDefaultLocal(items: WebhookItem[]) {
+    const def = items.find((i) => i.is_default);
+    if (def) {
+      localStorage.setItem(DEFAULT_URL_KEY, def.url);
+    } else {
+      localStorage.removeItem(DEFAULT_URL_KEY);
+    }
+  }
+
+  async function renderCards() {
+    if (!listEl) return;
+    listEl.innerHTML = `<p class="col-span-full py-6 text-center text-xs text-ink/50">Memuat daftar webhook...</p>`;
+    try {
+      const items = await listWebhooks();
+      syncDefaultLocal(items);
+      if (items.length === 0) {
+        listEl.innerHTML = `<p class="col-span-full rounded-lg border border-dashed border-line py-8 text-center text-xs text-ink/50">Belum ada webhook tersimpan. Tambahkan lewat form di sebelah kiri.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = items
+        .map(
+          (item) => `
+          <div class="flex flex-col justify-between rounded-xl border ${item.is_default ? "border-emerald-500/60 bg-emerald-50/30" : "border-line bg-surface"} p-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-sm font-semibold text-ink">${item.name}</p>
+                  <span class="mt-0.5 inline-block rounded bg-ink/5 px-2 py-0.5 text-[11px] font-medium text-ink/70">${item.platform}</span>
+                </div>
+                ${
+                  item.is_default
+                    ? `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">Default</span>`
+                    : ""
+                }
+              </div>
+              <p class="mt-2.5 truncate font-mono text-[11px] text-ink/60" title="${item.url}">${item.url}</p>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+              ${
+                !item.is_default
+                  ? `<button type="button" data-set-default="${item.id}" class="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90">Jadikan Default</button>`
+                  : ""
+              }
+              <button type="button" data-edit-wh="${item.id}" class="rounded-md border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-ink/5">Edit</button>
+              <button type="button" data-test-wh="${item.id}" class="rounded-md border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-ink/5">Test</button>
+              <button type="button" data-del-wh="${item.id}" class="ml-auto rounded-md px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50">Hapus</button>
+            </div>
+          </div>
+        `,
+        )
+        .join("");
+
+      listEl.querySelectorAll("[data-set-default]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = (btn as HTMLElement).dataset.setDefault;
+          if (!id) return;
+          try {
+            await setDefaultWebhook(id);
+            await renderCards();
+            showToast("success", "Webhook Default berhasil diganti");
+          } catch (err) {
+            showError(err instanceof Error ? err.message : "Gagal mengganti Default");
+          }
+        });
+      });
+
+      listEl.querySelectorAll("[data-edit-wh]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = (btn as HTMLElement).dataset.editWh;
+          const item = items.find((i) => i.id === id);
+          if (!item) return;
+          editingWebhookId = item.id;
+          if (nameInput) nameInput.value = item.name;
+          if (platformSelect) platformSelect.value = item.platform;
+          if (urlInput) urlInput.value = item.url;
+          const submitBtn = form?.querySelector('button[type="submit"]');
+          if (submitBtn) submitBtn.textContent = "Simpan Perubahan";
+          nameInput?.focus();
+        });
+      });
+
+      listEl.querySelectorAll("[data-test-wh]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = (btn as HTMLElement).dataset.testWh;
+          const item = items.find((i) => i.id === id);
+          if (!item) return;
+          try {
+            const res = await fetch(item.url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                title: `[Testron Studio] Test Koneksi (${item.name})`,
+                content: `✅ Test koneksi ke **${item.name}** (${item.platform}) berhasil!`,
+                text: `✅ Test koneksi ke ${item.name} (${item.platform}) berhasil!`,
+              }),
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            showToast("success", `Test ke "${item.name}" berhasil!`);
+          } catch (err) {
+            showError(err instanceof Error ? err.message : "Gagal mengirim Test Webhook");
+          }
+        });
+      });
+
+      listEl.querySelectorAll("[data-del-wh]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = (btn as HTMLElement).dataset.delWh;
+          if (!id) return;
+          try {
+            await deleteWebhook(id);
+            await renderCards();
+            showToast("info", "Webhook dihapus");
+          } catch (err) {
+            showError(err instanceof Error ? err.message : "Gagal menghapus Webhook");
+          }
+        });
+      });
+    } catch (err) {
+      listEl.innerHTML = `<p class="col-span-full py-6 text-center text-xs text-red-600">${err instanceof Error ? err.message : "Gagal memuat webhook"}</p>`;
+    }
+  }
+
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = (nameInput?.value || "").trim();
+    const platform = platformSelect?.value || "Custom Webhook";
+    const url = (urlInput?.value || "").trim();
+    if (!name || !url) return;
+
+    try {
+      if (editingWebhookId) {
+        await updateWebhook(editingWebhookId, { name, platform, url });
+        editingWebhookId = null;
+        const submitBtn = form?.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.textContent = "+ Tambah ke Daftar";
+        showToast("success", "Webhook berhasil diperbarui");
+      } else {
+        await createWebhook({ name, platform, url });
+        showToast("success", "Webhook berhasil disimpan ke database");
+      }
+      form.reset();
+      await renderCards();
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Gagal menyimpan webhook");
+    }
+  });
+
+  renderCards();
+</script>

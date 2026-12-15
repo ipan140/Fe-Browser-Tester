@@ -286,10 +286,15 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
             </thead>
             <tbody id="scenarios-tbody" class="divide-y divide-line text-ink/80"></tbody>
           </table>
-        </div>`;
+        </div>
+        <div id="scenarios-pager" class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/60"></div>`;
       const tbody = document.getElementById("scenarios-tbody");
       if (!tbody) return;
-      for (const s of items) {
+      const scPage = Number(queryParam("page") || 1) || 1;
+      const scPageSize = 10;
+      const scStart = (scPage - 1) * scPageSize;
+      const pageItems = items.slice(scStart, scStart + scPageSize);
+      for (const s of pageItems) {
         const tr = document.createElement("tr");
         tr.className = "hover:bg-ink/5 transition";
         const stepsCount = Array.isArray(s.steps) ? s.steps.length : 0;
@@ -412,6 +417,20 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         actions.append(infoBtn, editBtn, cloneBtn, exportBtn, runBtn, delBtn);
         actionTd.appendChild(actions);
         tbody.appendChild(tr);
+      }
+      const pagerEl = document.getElementById("scenarios-pager");
+      if (pagerEl) {
+        const { renderPagination } = await import("../../lib/admin-ui");
+        renderPagination(pagerEl, {
+          page: scPage,
+          pageSize: scPageSize,
+          total: items.length,
+          label: "scenario",
+          onPageChange: (next) => {
+            const proj = queryParam("project");
+            gotoPage("scenarios", proj ? { project: proj, page: String(next) } : { page: String(next) });
+          },
+        });
       }
       refreshIcons();
     } catch (err) {

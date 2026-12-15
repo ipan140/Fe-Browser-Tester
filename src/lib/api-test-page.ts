@@ -108,10 +108,29 @@ function renderSwaggerCollections() {
         </thead>
         <tbody id="swagger-col-tbody" class="divide-y divide-line text-ink/80"></tbody>
       </table>
-    </div>`;
+    </div>
+    <div id="swagger-col-pager" class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/60"></div>`;
   const tbody = document.getElementById("swagger-col-tbody");
   if (!tbody) return;
-  for (const col of cols) {
+  const colPageSize = 10;
+  const colWin = window as unknown as { __swaggerColPage?: number };
+  const colPage = Math.max(1, colWin.__swaggerColPage || 1);
+  const colStart = (colPage - 1) * colPageSize;
+  const pageCols = cols.slice(colStart, colStart + colPageSize);
+  import("./admin-ui").then(({ renderPagination }) => {
+    renderPagination(document.getElementById("swagger-col-pager"), {
+      page: colPage,
+      pageSize: colPageSize,
+      total: cols.length,
+      label: "collection",
+      onPageChange: (next) => {
+        colWin.__swaggerColPage = next;
+        const fn = (window as unknown as { __reRenderSwaggerCols?: () => void }).__reRenderSwaggerCols;
+        if (fn) fn();
+      },
+    });
+  });
+  for (const col of pageCols) {
     const tr = document.createElement("tr");
     tr.className = "hover:bg-ink/5 transition";
     tr.innerHTML = `
