@@ -321,9 +321,15 @@ function renderReportsTable() {
       const id = (btn as HTMLElement).dataset.retryId;
       if (!id) return;
       try {
-        await retryRun(id);
+        const res = await retryRun(id);
+        const newRunId = res?.run_id || res?.id;
         showToast("success", "Scenario dijalankan ulang");
-        gotoPage("runs");
+        if (newRunId) {
+          sessionStorage.setItem("bt_parallel_runs", JSON.stringify([{ runId: newRunId, name: `Retry Run` }]));
+          gotoPage("runs", { parallel: "1" });
+        } else {
+          gotoPage("runs");
+        }
       } catch (err) {
         showError(err instanceof Error ? err.message : "Gagal menjalankan ulang scenario");
       }

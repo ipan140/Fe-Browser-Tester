@@ -182,7 +182,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
           </div>
 
           <p class="mt-1 text-[11px] text-ink/50">
-            Gunakan CSS selector standar (contoh: <code>button[type='submit']</code>, <code>a[href*='dashboard']</code>, <code>#id</code>), bukan <code>text=...</code>.
+            Gunakan CSS selector standar (<code>button[type='submit']</code>, <code>#id</code>) atau teks (<code>text=Simpan</code>, <code>button:has-text('Simpan')</code>). Untuk elemen di dalam modal/popup, awali dengan container modalnya (contoh: <code>.dx-popup-content .grid &gt; div</code> atau <code>.modal button</code>).
             Pakai <code>{"{{NAMA_VAR}}"}</code> untuk mengambil nilai dari Environment Variables project.
           </p>
         </div>
