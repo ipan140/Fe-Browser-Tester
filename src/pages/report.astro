@@ -1,0 +1,110 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Public Test Report — Testron Studio" description="Laporan hasil pengujian otomatis (Read-Only).">
+  <section class="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+    <div id="pub-report-root" class="rounded-card border border-line bg-surface p-6 shadow-sm">
+      <p class="text-sm text-ink/60">Memuat laporan...</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const API_BASE = (import.meta.env.PUBLIC_API_URL || "http://localhost:3000").replace(/\/$/, "");
+  const root = document.getElementById("pub-report-root");
+  const id = new URLSearchParams(window.location.search).get("id");
+
+  async function loadPublicReport() {
+    if (!root) return;
+    if (!id) {
+      root.innerHTML = `<p class="text-sm text-red-600">Parameter ?id= tidak ditemukan.</p>`;
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/public/reports/${encodeURIComponent(id)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const run = data.run || data;
+      const steps = Array.isArray(data.steps) ? data.steps : [];
+      const status = String(run.status || "unknown").toUpperCase();
+      const badgeCls =
+        status === "PASSED"
+          ? "bg-emerald-100 text-emerald-700"
+          : status === "FAILED"
+            ? "bg-red-100 text-red-700"
+            : "bg-amber-100 text-amber-700";
+
+      root.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wider text-ink/50">Public Test Report (Read-Only)</p>
+            <h1 class="mt-1 font-mono text-sm font-semibold text-ink">${run.id || id}</h1>
+          </div>
+          <span class="rounded-full px-3 py-1 text-xs font-semibold ${badgeCls}">${status}</span>
+        </div>
+
+        <div class="mt-4 grid gap-3 text-xs sm:grid-cols-3">
+          <div class="rounded-lg border border-line p-3">
+            <p class="text-ink/50">Durasi</p>
+            <p class="mt-1 font-semibold text-ink">${run.duration_ms ?? 0} ms</p>
+          </div>
+          <div class="rounded-lg border border-line p-3">
+            <p class="text-ink/50">Scenario ID</p>
+            <p class="mt-1 truncate font-mono text-ink">${run.scenario_id || "-"}</p>
+          </div>
+          <div class="rounded-lg border border-line p-3">
+            <p class="text-ink/50">Dibuat</p>
+            <p class="mt-1 text-ink">${run.created_at ? new Date(run.created_at).toLocaleString("id-ID") : "-"}</p>
+          </div>
+        </div>
+
+        ${
+          run.error_message
+            ? `<div class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                <p class="font-semibold">Error Message:</p>
+                <pre class="mt-1 whitespace-pre-wrap font-mono text-[11px]">${run.error_message}</pre>
+              </div>`
+            : ""
+        }
+
+        <div class="mt-6">
+          <h2 class="text-sm font-semibold text-ink">Detail Langkah (${steps.length})</h2>
+          ${
+            steps.length === 0
+              ? `<p class="mt-2 text-xs text-ink/50">Tidak ada detail langkah tercatat.</p>`
+              : `<div class="mt-2 overflow-x-auto rounded-lg border border-line">
+                  <table class="w-full border-collapse text-left text-xs">
+                    <thead class="bg-ink/5 font-semibold uppercase text-ink/70">
+                      <tr>
+                        <th class="border-b border-r border-line px-3 py-2">#</th>
+                        <th class="border-b border-r border-line px-3 py-2">Action</th>
+                        <th class="border-b border-r border-line px-3 py-2">Status</th>
+                        <th class="border-b border-line px-3 py-2">Durasi</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                      ${steps
+                        .map(
+                          (s: any, idx: number) => `
+                        <tr>
+                          <td class="border-r border-line px-3 py-2">${idx + 1}</td>
+                          <td class="border-r border-line px-3 py-2 font-mono">${s.action || "-"}</td>
+                          <td class="border-r border-line px-3 py-2">${s.status || "-"}</td>
+                          <td class="px-3 py-2">${s.duration_ms ?? 0} ms</td>
+                        </tr>`,
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>
+                </div>`
+          }
+        </div>
+      `;
+    } catch (err) {
+      root.innerHTML = `<p class="text-sm text-red-600">Gagal memuat laporan publik: ${err instanceof Error ? err.message : "Error"}</p>`;
+    }
+  }
+
+  loadPublicReport();
+</script>
